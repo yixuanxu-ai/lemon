@@ -9,7 +9,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { DEFAULT_MODELS, fetchModels, streamChat, type Effort, type Model, type Msg } from "@/lib/api"
+import { DEFAULT_MODELS, fetchModels, fetchTitle, streamChat, type Effort, type Model, type Msg } from "@/lib/api"
 import { markdown } from "@/lib/markdown"
 import { cn } from "@/lib/utils"
 
@@ -236,8 +236,11 @@ export default function ChatPage() {
     if (!id) {
       id = uid()
       const cid = id
-      setChats((cs) => [{ id: cid, title: text.slice(0, 60), messages: [user, reply], at: Date.now() }, ...cs])
+      const fallback = text.replace(/\s+/g, " ").slice(0, 60)
+      setChats((cs) => [{ id: cid, title: fallback, messages: [user, reply], at: Date.now() }, ...cs])
       setCurrentId(id)
+      // Lemon names the chat from the first message; until then (or if it can't) the first words stand in.
+      fetchTitle(text).then((t) => { if (t) setChats((cs) => cs.map((c) => (c.id === cid && c.title === fallback ? { ...c, title: t } : c))) })
     } else {
       const cid = id
       setChats((cs) => {

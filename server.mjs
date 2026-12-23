@@ -132,6 +132,35 @@ async function chat(req, res) {
   res.end();
 }
 
+// Chat titles. The same system line is in the training data (pipeline/gen_synthetic.py TITLE_SYSTEM), so Lemon learns this exact task.
+const TITLE_SYSTEM = "Write a title for this chat in 2 to 6 words. Reply with the title only: no quotes, no full stop.";
+function cleanTitle(t) {
+  t = String(t || "").trim().split("\n")[0] || "";
+  t = t.replace(/^(title|chat title)\s*:\s*/i, "").trim().replace(/^["'`*#]+|["'`*#]+$/g, "").trim();
+  t = t.replace(/[.!:;,]+$/, "").trim().slice(0, 60);
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+async function title(req, res) {
+  let body;
+  try { body = await readBody(req); } catch { return send(res, 400, { error: "bad request" }); }
+  const text = typeof body.text === "string" ? body.text.trim().slice(0, 2000) : "";
+  if (!text) return send(res, 400, { error: "bad request" });
+  try {
+    const r = await fetch(`${OLLAMA}/api/chat`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(20000),
+      body: JSON.stringify({ model: BACKEND_MODEL, stream: false, think: false, keep_alive: "30m",
+        messages: [{ role: "system", content: TITLE_SYSTEM }, { role: "user", content: text }],
+        options: { temperature: 0.3, num_predict: 24 } }),
+    });
+    if (!r.ok) throw new Error(`backend ${r.status}`);
+    const t = cleanTitle((await r.json()).message?.content);
+    const words = t.split(/\s+/).filter(Boolean).length;
+    if (!t || words > 8) return send(res, 502, { error: "no title" });
+    send(res, 200, { title: t });
+  } catch { send(res, 503, { error: "unavailable" }); }
+}
+
 async function saveExchange(row) {
   try {
     await mkdir(COLLECT_DIR, { recursive: true });
@@ -184,6 +213,7 @@ createServer(async (req, res) => {
   if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
   const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
   if (req.method === "POST" && p === "/api/chat") return chat(req, res);
+  if (req.method === "POST" && p === "/api/title") return title(req, res);
   if (req.method === "GET" && p === "/api/models") return send(res, 200, { models: MODELS });
   if (req.method === "GET" && p === "/api/health") return health(res);
   if (req.method === "GET" && p === "/api/status") return status(res);

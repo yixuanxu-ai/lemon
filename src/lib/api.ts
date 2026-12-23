@@ -86,3 +86,15 @@ export async function fetchStatus(): Promise<Status | null> {
     return null
   }
 }
+
+/** Ask Lemon to name a chat from its first message. null if it can't (the chat keeps its first words as the name). */
+export async function fetchTitle(text: string): Promise<string | null> {
+  try {
+    const r = await fetch(`${await apiBase()}/api/title`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }),
+    })
+    return r.ok ? ((await r.json()).title as string) || null : null
+  } catch {
+    return null
+  }
+}
