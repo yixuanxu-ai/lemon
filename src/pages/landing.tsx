@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react"
-import { ArrowRight, ArrowUp } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 
-import "@/landing.css"
-import { EffortMark, Logo } from "@/components/brand"
+import { EffortMark } from "@/components/brand"
+import { PAD, SiteFooter, SiteHeader } from "@/components/site"
+import { Composer } from "@/components/composer"
+import { DEFAULT_MODELS } from "@/lib/api"
 import { Sprite, Tiles, sliceGrid } from "@/components/pixel"
 import { cn } from "@/lib/utils"
 
@@ -11,25 +13,8 @@ const LEVELS: Effort[] = ["low", "medium", "high"]
 const BIG = [sliceGrid(0, "l"), sliceGrid(1, "l"), sliceGrid(2, "l"), sliceGrid(3, "l")]
 
 /* One grid for the whole page: same outer edges (.frame + .pad) and the same two-column split everywhere. */
-const PAD = "px-6 md:px-12"
 const SPLIT = "md:grid-cols-2"
 const H2 = "text-[40px] leading-[1.02] font-semibold tracking-[-0.04em] md:text-[52px]"
-
-function Header() {
-  return (
-    <header className="sticky top-0 z-30 border-b border-ink bg-background/95 backdrop-blur">
-      <div className={cn("frame flex h-16 items-center gap-8", PAD)}>
-        <Logo />
-        <nav aria-label="Sections" className="hidden items-center gap-7 text-[15px] md:flex">
-          {[["Effort", "#effort"], ["Skills", "#skills"], ["Facts", "#facts"]].map(([l, h]) => (
-            <a key={h} href={h} className="text-dim no-underline hover:text-ink">{l}</a>
-          ))}
-        </nav>
-        <a href="chat.html" className="btn-ink ml-auto !h-10 no-underline">Open chat</a>
-      </div>
-    </header>
-  )
-}
 
 function Hero() {
   const [effort, setEffort] = useState<Effort>("medium")
@@ -43,8 +28,7 @@ function Hero() {
     return () => clearTimeout(t)
   }, [lit, target])
 
-  const go = (e: React.FormEvent) => {
-    e.preventDefault()
+  const go = () => {
     const p = new URLSearchParams({ effort })
     if (q.trim()) p.set("q", q.trim())
     location.href = `chat.html?${p}`
@@ -59,18 +43,10 @@ function Hero() {
         <p className="mt-6 max-w-[480px] text-[18px] leading-[1.55] text-dim">
           Lemon 1 chats, writes code and calls tools. You choose how hard it thinks.
         </p>
-        <form onSubmit={go} className="mt-10 max-w-[480px] bg-panel shadow-[0_0_0_1px_var(--ink),6px_6px_0_0_var(--ink)]">
-          <label htmlFor="ask" className="sr-only">Ask Lemon</label>
-          <div className="flex items-center gap-2 p-2 pl-4">
-            <input id="ask" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask Lemon anything…" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-dim" />
-            <button type="submit" aria-label="Ask" className="grid size-11 shrink-0 place-items-center bg-lemon shadow-[inset_0_-3px_0_0_var(--lemon-deep),0_0_0_1px_var(--ink)] hover:bg-[#ffdc5c]"><ArrowUp className="size-5" /></button>
-          </div>
-          <div className="seg mx-2 mb-2" role="group" aria-label="Reasoning effort">
-            {LEVELS.map((l) => (
-              <button key={l} type="button" aria-pressed={effort === l} onClick={() => setEffort(l)} className="capitalize">{l}</button>
-            ))}
-          </div>
-        </form>
+        <div className="mt-10 max-w-[480px]">
+          <Composer id="ask" value={q} onChange={setQ} onSubmit={go}
+            models={DEFAULT_MODELS} model="lemon-1" setModel={() => {}} effort={effort} setEffort={setEffort} />
+        </div>
       </div>
       <div className="grid place-items-center border-t border-ink px-6 py-16 md:border-t-0 md:border-l">
         <Sprite grid={BIG[lit]} scale={11} className="h-auto w-full max-w-[380px]" title={`Lemon slice, ${lit} of 3 segments lit`} />
@@ -131,7 +107,7 @@ const FACTS: [string, string, boolean?][] = [
 export default function Landing() {
   return (
     <div className="min-h-dvh">
-      <Header />
+      <SiteHeader />
       <main>
         <Hero />
 
@@ -197,12 +173,7 @@ export default function Landing() {
         </section>
       </main>
 
-      <footer className="bg-ink text-paper">
-        <div className={cn("frame flex flex-wrap items-center justify-between gap-4 border-white/10 py-8 text-[14px]", PAD)}>
-          <Logo className="!text-paper" />
-          <span className="text-paper/50">© 2026 Lemon · by Yixuan</span>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

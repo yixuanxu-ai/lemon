@@ -1,18 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { ArrowUp, Check, ChevronDown, ChevronRight, Copy, Menu, PanelLeft, RotateCcw, Square, SquarePen, Trash2 } from "lucide-react"
+import { Check, ChevronRight, Copy, Menu, PanelLeft, RotateCcw, SquarePen, Trash2 } from "lucide-react"
 
-import { EffortMark, Logo } from "@/components/brand"
+import { Logo } from "@/components/brand"
+import { Composer } from "@/components/composer"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
-  DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
-import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { DEFAULT_MODELS, EFFORTS, fetchModels, fetchOnline, streamChat, type Effort, type Model, type Msg } from "@/lib/api"
+import { DEFAULT_MODELS, fetchModels, fetchOnline, streamChat, type Effort, type Model, type Msg } from "@/lib/api"
 import { markdown } from "@/lib/markdown"
 import { cn } from "@/lib/utils"
 
@@ -42,7 +38,7 @@ function Sidebar({ chats, current, onNew, onOpen, onDelete, onClose }: {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center justify-between px-3">
-        <Logo className="px-2" />
+        <Logo className="px-1.5" />
         {onClose && (
           <Button variant="ghost" size="icon-sm" className="rounded-lg text-muted-foreground" aria-label="Close sidebar" onClick={onClose}><PanelLeft /></Button>
         )}
@@ -130,54 +126,6 @@ function Message({ m, last, busy, onRetry }: { m: Msg; last: boolean; busy: bool
         </div>
       )}
     </div>
-  )
-}
-
-function ModelPicker({ models, model, setModel, effort, setEffort }: {
-  models: Model[]; model: string; setModel: (id: string) => void; effort: Effort; setEffort: (e: Effort) => void
-}) {
-  const info = models.find((m) => m.id === model) ?? models[0]
-  const eff = EFFORTS.find((e) => e.id === effort) ?? EFFORTS[1]
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button type="button" className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[14px] hover:bg-accent data-[state=open]:bg-accent">
-          <EffortMark level={effort} scale={1} />
-          <span className="font-medium">{info.name}</span>
-          <span className="text-muted-foreground">{eff.name}</span>
-          <ChevronDown className="size-3.5 text-muted-foreground" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="top" sideOffset={6} className="w-60 rounded-xl p-1">
-        <DropdownMenuLabel className="px-2 py-1.5 text-[12px] font-normal text-muted-foreground">Model</DropdownMenuLabel>
-        {models.map((m) => (
-          <DropdownMenuItem key={m.id} onSelect={() => setModel(m.id)} className="rounded-lg px-2 py-1.5 text-[14px]">
-            <span className="flex flex-1 flex-col"><span>{m.name}</span><span className="text-[12px] text-muted-foreground">{m.blurb}</span></span>
-            {m.id === model && <Check className="size-4" />}
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuSeparator />
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger className="rounded-lg px-2 py-1.5 text-[14px]">
-            <span className="flex-1">Reasoning effort</span>
-            <span className="flex items-center gap-2 text-muted-foreground"><EffortMark level={effort} scale={1} />{eff.name}</span>
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent sideOffset={6} className="w-56 rounded-xl p-1">
-            <DropdownMenuRadioGroup value={effort} onValueChange={(v) => setEffort(v as Effort)}>
-              {EFFORTS.map((e) => (
-                <DropdownMenuRadioItem key={e.id} value={e.id} className="rounded-lg py-1.5 text-[14px]">
-                  <EffortMark level={e.id} scale={1} className="mr-1" />
-                  <span className="flex flex-col">
-                    <span>{e.name}</span>
-                    <span className="text-[12px] text-muted-foreground">{e.blurb}</span>
-                  </span>
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
 
@@ -311,21 +259,8 @@ export default function ChatPage() {
   const empty = !current || current.messages.length === 0
 
   const composer = (
-    <form className="w-full" onSubmit={(e) => { e.preventDefault(); if (busy) busy.abort(); else send(input) }}>
-      <div className="bg-panel p-2 shadow-[0_0_0_1px_var(--ink),5px_5px_0_0_var(--ink)]">
-        <label htmlFor="msg" className="sr-only">Message Lemon</label>
-        <Textarea id="msg" ref={ta} rows={1} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask anything" autoFocus
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(input) } }}
-          className="max-h-56 min-h-10 resize-none border-0 bg-transparent px-3 pt-2 text-[15px] shadow-none placeholder:text-dim focus-visible:ring-0 focus-visible:outline-none" />
-        <div className="flex items-center gap-2 pt-1">
-          <ModelPicker models={models} model={model} setModel={setModel} effort={effort} setEffort={setEffort} />
-          <Button type="submit" size="icon" className="ml-auto mr-1 size-9 bg-lemon text-ink shadow-[inset_0_-3px_0_0_var(--lemon-deep),0_0_0_1px_var(--ink)] hover:bg-[#ffdc5c] disabled:bg-secondary disabled:text-dim disabled:shadow-[0_0_0_1px_var(--line)] disabled:opacity-100"
-            disabled={!busy && !input.trim()} aria-label={busy ? "Stop" : "Send"}>
-            {busy ? <Square className="size-3.5 fill-current" /> : <ArrowUp className="size-[18px]" />}
-          </Button>
-        </div>
-      </div>
-    </form>
+    <Composer value={input} onChange={setInput} onSubmit={() => send(input)} onStop={() => busy?.abort()} busy={!!busy}
+      models={models} model={model} setModel={setModel} effort={effort} setEffort={setEffort} taRef={ta} autoFocus />
   )
 
   return (

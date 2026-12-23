@@ -158,7 +158,7 @@ createServer(async (req, res) => {
   if (req.method === "GET" && p === "/api/models") return send(res, 200, { models: MODELS });
   if (req.method === "GET" && p === "/api/health") return health(res);
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: "method not allowed" });
-  const route = p === "/" ? "/index.html" : p === "/chat" || p === "/chat/" ? "/chat.html" : p;
+  const route = p === "/" ? "/index.html" : p === "/chat" || p === "/chat/" ? "/chat.html" : p === "/blog" || p === "/blog/" ? "/blog.html" : p;
   const file = normalize(join(PUBLIC, route));
   if (!file.startsWith(PUBLIC)) return send(res, 403, "Forbidden", "text/plain");
   return serveFile(res, file);

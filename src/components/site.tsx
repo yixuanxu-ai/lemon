@@ -1,0 +1,36 @@
+import "@/landing.css"
+import { Logo } from "@/components/brand"
+import { cn } from "@/lib/utils"
+
+/* Shared site chrome for the landing page and the blog: one frame, one padding, one header and footer. */
+export const PAD = "px-6 md:px-12"
+
+const NAV: [string, string][] = [["Effort", "./#effort"], ["Skills", "./#skills"], ["Facts", "./#facts"], ["Blog", "blog.html"]]
+
+export function SiteHeader({ current }: { current?: "blog" }) {
+  return (
+    <header className="sticky top-0 z-30 border-b border-ink bg-background/95 backdrop-blur">
+      <div className={cn("frame flex h-16 items-center gap-8", PAD)}>
+        <Logo />
+        <nav aria-label="Site" className="hidden items-center gap-7 text-[15px] md:flex">
+          {NAV.map(([l, h]) => (
+            <a key={l} href={h} aria-current={current === "blog" && l === "Blog" ? "page" : undefined}
+               className={cn("no-underline hover:text-ink", current === "blog" && l === "Blog" ? "text-ink" : "text-dim")}>{l}</a>
+          ))}
+        </nav>
+        <a href="chat.html" className="btn-ink ml-auto !h-10 no-underline">Open chat</a>
+      </div>
+    </header>
+  )
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="bg-ink text-paper">
+      <div className={cn("frame flex flex-wrap items-center justify-between gap-4 border-white/10 py-8 text-[14px]", PAD)}>
+        <Logo className="!text-paper" />
+        <span className="text-paper/50">© 2026 Lemon · by Yixuan</span>
+      </div>
+    </footer>
+  )
+}
