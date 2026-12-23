@@ -32,7 +32,10 @@ export function markdown(src: string): string {
       const ul = line.match(/^\s*[-*•]\s+(.*)/)
       const ol = line.match(/^\s*\d+[.)]\s+(.*)/)
       const h = line.match(/^#{1,4}\s+(.*)/)
-      if (ul || ol) {
+      if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
+        flushP(); flushL()
+        html += "<hr>"
+      } else if (ul || ol) {
         flushP()
         const t = ul ? "ul" : "ol"
         if (!list || list.t !== t) {

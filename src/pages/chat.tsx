@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { ArrowUp, Check, ChevronDown, ChevronRight, Menu, SquarePen, Square, Trash2 } from "lucide-react"
+import { ArrowUp, Check, ChevronDown, ChevronRight, Copy, Menu, PanelLeft, RotateCcw, Square, SquarePen, Trash2 } from "lucide-react"
 
-import { Logo, Mark } from "@/components/brand"
-import { Badge } from "@/components/ui/badge"
+import { Logo } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Kbd } from "@/components/ui/kbd"
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
+  DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { Textarea } from "@/components/ui/textarea"
@@ -15,90 +16,159 @@ import { DEFAULT_MODELS, EFFORTS, fetchModels, fetchOnline, streamChat, type Eff
 import { markdown } from "@/lib/markdown"
 import { cn } from "@/lib/utils"
 
-type Chat = { id: string; title: string; messages: Msg[] }
+type Chat = { id: string; title: string; messages: Msg[]; at?: number }
 const KEY = "lemon.chats.v2"
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36)
 const load = (): Chat[] => { try { return JSON.parse(localStorage.getItem(KEY) || "[]") } catch { return [] } }
+const savedEffort = (): Effort => {
+  const v = localStorage.getItem("lemon.effort")
+  return v === "low" || v === "medium" || v === "high" ? v : "medium"
+}
 
-const SUGGESTIONS = [
-  "Explain recursion like I'm five",
-  "Write a JavaScript debounce function",
-  "What's 17.5% of 2,340?",
-  "Plan a lemonade stand budget",
-]
+function groupChats(chats: Chat[]) {
+  const day = 86400000, now = Date.now()
+  const groups: [string, Chat[]][] = [["Today", []], ["Previous 7 days", []], ["Older", []]]
+  for (const c of chats) {
+    const age = now - (c.at ?? now)
+    groups[age < day ? 0 : age < 7 * day ? 1 : 2][1].push(c)
+  }
+  return groups.filter(([, cs]) => cs.length)
+}
 
-function Sidebar({ chats, current, online, onNew, onOpen, onDelete }: {
-  chats: Chat[]; current: string | null; online: boolean | null
-  onNew: () => void; onOpen: (id: string) => void; onDelete: (id: string) => void
+function Sidebar({ chats, current, onNew, onOpen, onDelete, onClose }: {
+  chats: Chat[]; current: string | null
+  onNew: () => void; onOpen: (id: string) => void; onDelete: (id: string) => void; onClose?: () => void
 }) {
   return (
-    <div className="flex h-full flex-col gap-3 p-3">
-      <div className="flex h-11 items-center px-2"><Logo /></div>
-      <Button onClick={onNew} variant="ghost" className="h-10 justify-start gap-2 rounded-xl px-3 text-[14px]">
-        <SquarePen /> New chat
-      </Button>
-      <div className="px-3 pt-3 text-[12px] font-medium text-muted-foreground">Chats</div>
-      <ScrollArea className="-mx-1 min-h-0 flex-1 px-1">
-        <ul className="grid gap-0.5">
-          {chats.length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">No chats yet.</li>}
-          {chats.map((c) => (
-            <li key={c.id} className={cn("group flex items-center rounded-xl hover:bg-sidebar-accent", c.id === current && "bg-sidebar-accent")}>
-              <button type="button" onClick={() => onOpen(c.id)} className={cn("min-w-0 flex-1 truncate px-3 py-2 text-left text-sm", c.id === current ? "text-foreground" : "text-muted-foreground")}>
-                {c.title}
-              </button>
-              <Button variant="ghost" size="icon-sm" aria-label="Delete chat" onClick={() => onDelete(c.id)} className="mr-1 rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
-                <Trash2 />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </ScrollArea>
-      <div className="flex items-center gap-2 border-t border-sidebar-border px-3 pt-3 pb-1">
-        <span className={cn("size-2 rounded-full", online ? "bg-foreground" : "border border-muted-foreground")} />
-        <span className="text-[12px] text-muted-foreground">{online ? "Lemon is online" : online === false ? "Lemon is offline" : "Connecting…"}</span>
+    <div className="flex h-full flex-col">
+      <div className="flex h-14 items-center justify-between px-3">
+        <Logo className="px-2" />
+        {onClose && (
+          <Button variant="ghost" size="icon-sm" className="rounded-lg text-muted-foreground" aria-label="Close sidebar" onClick={onClose}><PanelLeft /></Button>
+        )}
       </div>
+      <div className="px-2">
+        <button type="button" onClick={onNew} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px] hover:bg-sidebar-accent">
+          <SquarePen className="size-4" /> New chat
+        </button>
+      </div>
+      <ScrollArea className="mt-4 min-h-0 flex-1 px-2">
+        {groupChats(chats).map(([label, cs]) => (
+          <div key={label} className="mb-4">
+            <div className="px-2.5 pb-1 text-[12px] text-muted-foreground">{label}</div>
+            <ul>
+              {cs.map((c) => (
+                <li key={c.id} className={cn("group flex items-center rounded-lg hover:bg-sidebar-accent", c.id === current && "bg-sidebar-accent")}>
+                  <button type="button" onClick={() => onOpen(c.id)} className="min-w-0 flex-1 truncate px-2.5 py-2 text-left text-[14px]">{c.title}</button>
+                  <button type="button" aria-label="Delete chat" onClick={() => onDelete(c.id)}
+                    className="mr-1.5 grid size-6 place-items-center rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100">
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </ScrollArea>
     </div>
   )
 }
 
-function Message({ m, models }: { m: Msg; models: Model[] }) {
+function IconAction({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" aria-label={label} onClick={onClick} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
+          {children}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+function Message({ m, last, busy, onRetry }: { m: Msg; last: boolean; busy: boolean; onRetry: () => void }) {
   const [open, setOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
   if (m.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[80%] rounded-[22px] rounded-br-md bg-secondary px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{m.content}</div>
+        <div className="max-w-[75%] rounded-3xl bg-secondary px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{m.content}</div>
       </div>
     )
   }
-  void models
-  const secs = m.thinkMs ? Math.max(1, Math.round(m.thinkMs / 1000)) : 0
+  const pending = !m.content && !m.error
+  const secs = m.thinkMs ? Math.max(1, Math.round(m.thinkMs / 1000)) : 1
   return (
-    <div className="flex gap-3">
-      <div className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-border"><Mark className="size-4" /></div>
-      <div className="min-w-0 flex-1 pt-0.5">
-        {m.think && (
-          <Collapsible open={open} onOpenChange={setOpen} className="mb-3">
-            <CollapsibleTrigger className="group flex items-center gap-1 text-[14px] text-muted-foreground hover:text-foreground">
-              <span className={cn(!m.content && !m.error && "animate-pulse")}>{m.content || m.error ? `Thought for ${secs || 1} second${secs === 1 ? "" : "s"}` : "Thinking…"}</span>
-              <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <div className="mt-2 max-h-72 overflow-y-auto border-l-2 border-border pl-4 text-[14px] leading-relaxed whitespace-pre-wrap text-muted-foreground">{m.think}</div>
-            </CollapsibleContent>
-          </Collapsible>
-        )}
-        {m.error ? (
-          <div className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">{m.error}</div>
-        ) : m.content ? (
-          <div className="prose-lemon text-[15px] leading-7 [overflow-wrap:anywhere]" dangerouslySetInnerHTML={{ __html: markdown(m.content) }} />
-        ) : (
-          <div className="flex gap-1.5 py-2" aria-label="Lemon is replying">
-            {[0, 1, 2].map((i) => <span key={i} className="size-1.5 animate-pulse rounded-full bg-foreground" style={{ animationDelay: `${i * 160}ms` }} />)}
-          </div>
-        )}
-        {m.ms && !m.error ? <div className="mt-3 text-[12px] text-muted-foreground">{m.tokens ?? 0} tokens · {(m.ms / 1000).toFixed(1)}s · {m.effort ?? "medium"} effort</div> : null}
-      </div>
+    <div className="group/msg">
+      {m.think && (
+        <Collapsible open={open} onOpenChange={setOpen} className="mb-3">
+          <CollapsibleTrigger className="flex items-center gap-1 text-[14px] text-muted-foreground hover:text-foreground">
+            <span className={cn(pending && "shimmer")}>{pending ? "Thinking" : `Thought for ${secs}s`}</span>
+            <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="mt-2 max-h-80 overflow-y-auto border-l border-border pl-4 text-[14px] leading-relaxed whitespace-pre-wrap text-muted-foreground">{m.think}</div>
+          </CollapsibleContent>
+        </Collapsible>
+      )}
+      {m.error ? (
+        <p className="text-[15px] text-muted-foreground">{m.error}</p>
+      ) : m.content ? (
+        <div className="prose-lemon text-[15px] leading-7 [overflow-wrap:anywhere]" dangerouslySetInnerHTML={{ __html: markdown(m.content) }} />
+      ) : !m.think ? (
+        <span className="inline-block size-2.5 animate-pulse rounded-full bg-foreground" aria-label="Lemon is replying" />
+      ) : null}
+      {!pending && !(last && busy) && (
+        <div className={cn("mt-1 -ml-2 flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100 focus-within:opacity-100", last && "opacity-100")}>
+          {m.content && (
+            <IconAction label={copied ? "Copied" : "Copy"} onClick={() => navigator.clipboard.writeText(m.content).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1400) })}>
+              {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+            </IconAction>
+          )}
+          {last && <IconAction label="Try again" onClick={onRetry}><RotateCcw className="size-4" /></IconAction>}
+        </div>
+      )}
     </div>
+  )
+}
+
+function ModelPicker({ models, model, setModel, effort, setEffort }: {
+  models: Model[]; model: string; setModel: (id: string) => void; effort: Effort; setEffort: (e: Effort) => void
+}) {
+  const info = models.find((m) => m.id === model) ?? models[0]
+  const eff = EFFORTS.find((e) => e.id === effort) ?? EFFORTS[1]
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[14px] hover:bg-accent data-[state=open]:bg-accent">
+          <span className="font-medium">{info.name}</span>
+          <span className="text-muted-foreground">{eff.name}</span>
+          <ChevronDown className="size-3.5 text-muted-foreground" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" side="top" sideOffset={6} className="w-60 rounded-xl p-1">
+        <DropdownMenuLabel className="px-2 py-1.5 text-[12px] font-normal text-muted-foreground">Model</DropdownMenuLabel>
+        {models.map((m) => (
+          <DropdownMenuItem key={m.id} onSelect={() => setModel(m.id)} className="rounded-lg px-2 py-1.5 text-[14px]">
+            <span className="flex-1">{m.name}</span>
+            {m.id === model && <Check className="size-4" />}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="px-2 py-1.5 text-[12px] font-normal text-muted-foreground">Reasoning effort</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={effort} onValueChange={(v) => setEffort(v as Effort)}>
+          {EFFORTS.map((e) => (
+            <DropdownMenuRadioItem key={e.id} value={e.id} onSelect={(ev) => ev.preventDefault()} className="rounded-lg py-1.5 text-[14px]">
+              <span className="flex flex-col">
+                <span>{e.name}</span>
+                <span className="text-[12px] text-muted-foreground">{e.blurb}</span>
+              </span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -107,20 +177,19 @@ export default function ChatPage() {
   const [currentId, setCurrentId] = useState<string | null>(null)
   const [models, setModels] = useState<Model[]>(DEFAULT_MODELS)
   const [model, setModel] = useState("lemon-1")
-  const [effort, setEffort] = useState<Effort>(() => (["low", "medium", "high"].includes(localStorage.getItem("lemon.effort") ?? "") ? localStorage.getItem("lemon.effort") as Effort : "medium"))
+  const [effort, setEffort] = useState<Effort>(savedEffort)
   const [input, setInput] = useState("")
   const [busy, setBusy] = useState<AbortController | null>(null)
   const [online, setOnline] = useState<boolean | null>(null)
   const [sheet, setSheet] = useState(false)
+  const [side, setSide] = useState(true)
   const scroller = useRef<HTMLDivElement>(null)
   const ta = useRef<HTMLTextAreaElement>(null)
 
   const current = useMemo(() => chats.find((c) => c.id === currentId) ?? null, [chats, currentId])
-  const modelInfo = models.find((m) => m.id === model) ?? models[0]
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(chats.slice(0, 60))) }, [chats])
   useEffect(() => { localStorage.setItem("lemon.effort", effort) }, [effort])
-  const effortInfo = EFFORTS.find((e) => e.id === effort) ?? EFFORTS[1]
   useEffect(() => {
     fetchModels().then(setModels)
     const tick = () => fetchOnline().then(setOnline)
@@ -146,33 +215,13 @@ export default function ChatPage() {
   const patchLast = (id: string, f: (m: Msg) => Msg) =>
     setChats((cs) => cs.map((c) => (c.id === id ? { ...c, messages: [...c.messages.slice(0, -1), f(c.messages[c.messages.length - 1])] } : c)))
 
-  async function send(text: string) {
-    text = text.trim()
-    if (!text || busy) return
-    setInput("")
-    let id = currentId
-    const history = (current?.messages ?? []).filter((m) => !m.error && (m.role === "user" || m.content)).map(({ role, content }) => ({ role, content }))
-    const user: Msg = { role: "user", content: text }
-    const reply: Msg = { role: "assistant", content: "", think: "", model, effort }
-    if (!id) {
-      id = uid()
-      const chat: Chat = { id, title: text.slice(0, 48), messages: [user, reply] }
-      setChats((cs) => [chat, ...cs])
-      setCurrentId(id)
-    } else {
-      const cid = id
-      setChats((cs) => {
-        const c = cs.find((x) => x.id === cid)!
-        return [{ ...c, messages: [...c.messages, user, reply] }, ...cs.filter((x) => x.id !== cid)]
-      })
-    }
+  async function run(cid: string, history: { role: Msg["role"]; content: string }[]) {
     stick.current = true
     const ctrl = new AbortController()
     setBusy(ctrl)
-    const cid = id
     let got = false
     try {
-      await streamChat(model, effort, [...history, { role: "user", content: text }], (e) => {
+      await streamChat(model, effort, history, (e) => {
         if (e.text || e.think) got = true
         patchLast(cid, (m) => ({
           ...m,
@@ -185,12 +234,45 @@ export default function ChatPage() {
         }))
       }, ctrl.signal)
     } catch (err) {
-      if ((err as Error).name !== "AbortError") patchLast(cid, (m) => ({ ...m, error: "Couldn't reach Lemon. Is the server running?" }))
+      if ((err as Error).name !== "AbortError") patchLast(cid, (m) => ({ ...m, error: "Couldn't reach Lemon. Check your connection and try again." }))
     } finally {
-      patchLast(cid, (m) => (m.content || m.error ? m : { ...m, error: ctrl.signal.aborted ? "Stopped." : got ? undefined : "No answer came back." }))
+      patchLast(cid, (m) => (m.content || m.error ? m : { ...m, error: ctrl.signal.aborted ? "Stopped." : got ? undefined : "No answer came back. Try again." }))
       setBusy(null)
       ta.current?.focus()
     }
+  }
+
+  const clean = (ms: Msg[]) => ms.filter((m) => !m.error && (m.role === "user" || m.content)).map(({ role, content }) => ({ role, content }))
+
+  function send(text: string) {
+    text = text.trim()
+    if (!text || busy) return
+    setInput("")
+    let id = currentId
+    const history = clean(current?.messages ?? [])
+    const user: Msg = { role: "user", content: text }
+    const reply: Msg = { role: "assistant", content: "", think: "", model, effort }
+    if (!id) {
+      id = uid()
+      const cid = id
+      setChats((cs) => [{ id: cid, title: text.slice(0, 60), messages: [user, reply], at: Date.now() }, ...cs])
+      setCurrentId(id)
+    } else {
+      const cid = id
+      setChats((cs) => {
+        const c = cs.find((x) => x.id === cid)!
+        return [{ ...c, messages: [...c.messages, user, reply], at: Date.now() }, ...cs.filter((x) => x.id !== cid)]
+      })
+    }
+    run(id, [...history, { role: "user", content: text }])
+  }
+
+  function retry() {
+    if (!current || busy) return
+    const msgs = current.messages.slice(0, -1)
+    const cid = current.id
+    setChats((cs) => cs.map((c) => (c.id === cid ? { ...c, messages: [...msgs, { role: "assistant", content: "", think: "", model, effort }] } : c)))
+    run(cid, clean(msgs))
   }
 
   const newChat = () => { if (!busy) { setCurrentId(null); setSheet(false); ta.current?.focus() } }
@@ -200,108 +282,80 @@ export default function ChatPage() {
     setChats((cs) => cs.filter((c) => c.id !== id))
     if (id === currentId) setCurrentId(null)
   }
-  const sidebar = <Sidebar chats={chats} current={currentId} online={online} onNew={newChat} onOpen={openChat} onDelete={deleteChat} />
+  const empty = !current || current.messages.length === 0
+
+  const composer = (
+    <form className="w-full" onSubmit={(e) => { e.preventDefault(); if (busy) busy.abort(); else send(input) }}>
+      <div className="rounded-[26px] border border-border bg-background p-2 shadow-[0_2px_12px_-4px_oklch(0_0_0/0.08)] transition-colors focus-within:border-foreground/20">
+        <label htmlFor="msg" className="sr-only">Message Lemon</label>
+        <Textarea id="msg" ref={ta} rows={1} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask anything" autoFocus
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(input) } }}
+          className="max-h-56 min-h-10 resize-none border-0 bg-transparent px-3 pt-2 text-[15px] shadow-none placeholder:text-muted-foreground/80 focus-visible:ring-0" />
+        <div className="flex items-center gap-2 pt-1">
+          <ModelPicker models={models} model={model} setModel={setModel} effort={effort} setEffort={setEffort} />
+          <Button type="submit" size="icon" className="ml-auto size-9 rounded-full disabled:bg-foreground/15 disabled:text-background disabled:opacity-100"
+            disabled={!busy && !input.trim()} aria-label={busy ? "Stop" : "Send"}>
+            {busy ? <Square className="size-3.5 fill-current" /> : <ArrowUp className="size-[18px]" />}
+          </Button>
+        </div>
+      </div>
+    </form>
+  )
 
   return (
     <TooltipProvider>
       <div className="flex h-dvh bg-background">
-        <aside className="hidden w-72 shrink-0 border-r border-sidebar-border bg-sidebar md:block">{sidebar}</aside>
+        {side && (
+          <aside className="hidden w-[260px] shrink-0 bg-sidebar md:block">
+            <Sidebar chats={chats} current={currentId} onNew={newChat} onOpen={openChat} onDelete={deleteChat} onClose={() => setSide(false)} />
+          </aside>
+        )}
         <Sheet open={sheet} onOpenChange={setSheet}>
-          <SheetContent side="left" className="w-72 bg-sidebar p-0">
+          <SheetContent side="left" className="w-[280px] bg-sidebar p-0">
             <SheetTitle className="sr-only">Chats</SheetTitle>
-            {sidebar}
+            <Sidebar chats={chats} current={currentId} onNew={newChat} onOpen={openChat} onDelete={deleteChat} />
           </SheetContent>
         </Sheet>
 
-        <main className="relative flex min-w-0 flex-1 flex-col">
-          <header className="relative flex h-14 shrink-0 items-center gap-2 px-3 md:px-5">
-            <Button variant="ghost" size="icon" className="rounded-full md:hidden" aria-label="Show chats" onClick={() => setSheet(true)}><Menu /></Button>
-            <span className="truncate text-[15px] font-medium">{modelInfo.name}</span>
-            <Badge variant="secondary" className="ml-1 rounded-full text-[11px] font-normal">{effortInfo.name} effort</Badge>
+        <main className="flex min-w-0 flex-1 flex-col">
+          <header className="flex h-14 shrink-0 items-center gap-1 px-2">
+            <Button variant="ghost" size="icon" className="rounded-lg text-muted-foreground md:hidden" aria-label="Show chats" onClick={() => setSheet(true)}><Menu /></Button>
+            {!side && (
+              <>
+                <Button variant="ghost" size="icon" className="hidden rounded-lg text-muted-foreground md:inline-flex" aria-label="Open sidebar" onClick={() => setSide(true)}><PanelLeft /></Button>
+                <Button variant="ghost" size="icon" className="hidden rounded-lg text-muted-foreground md:inline-flex" aria-label="New chat" onClick={newChat}><SquarePen /></Button>
+              </>
+            )}
+            <span className="truncate px-2 text-[14px] text-muted-foreground">{current?.title}</span>
+            <Button variant="ghost" size="icon" className="ml-auto rounded-lg text-muted-foreground md:hidden" aria-label="New chat" onClick={newChat}><SquarePen /></Button>
+            {online === false && <span className="ml-auto hidden px-3 text-[13px] text-muted-foreground md:block">Lemon is offline</span>}
           </header>
 
-          <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120 }}
-               className="relative min-h-0 flex-1 overflow-y-auto" aria-live="polite">
-            {!current || current.messages.length === 0 ? (
-              <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center gap-8 px-5 pb-10 text-center">
-                <div>
-                  <h1 className="text-3xl font-medium tracking-[-0.035em] md:text-4xl">What can I help with?</h1>
-                  <p className="mt-2 text-muted-foreground">Turn reasoning effort up for harder problems.</p>
-                </div>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {SUGGESTIONS.map((s) => (
-                    <Button key={s} variant="outline" className="h-9 rounded-full px-4 text-[13px] font-normal text-muted-foreground hover:text-foreground" onClick={() => send(s)}>{s}</Button>
+          {empty ? (
+            <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4 pb-[12vh]">
+              <h1 className="mb-7 text-[28px] font-normal tracking-[-0.02em]">What can I help with?</h1>
+              <div className="w-full max-w-[740px]">{composer}</div>
+            </div>
+          ) : (
+            <>
+              <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120 }}
+                   className="min-h-0 flex-1 overflow-y-auto" aria-live="polite">
+                <div className="mx-auto grid max-w-[740px] gap-8 px-4 pt-4 pb-10"
+                     onClick={(e) => {
+                       const b = (e.target as HTMLElement).closest(".copy") as HTMLButtonElement | null
+                       if (b) navigator.clipboard.writeText(b.nextElementSibling?.textContent ?? "").then(() => { b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1400) })
+                     }}>
+                  {current.messages.map((m, i) => (
+                    <Message key={i} m={m} last={i === current.messages.length - 1} busy={!!busy} onRetry={retry} />
                   ))}
                 </div>
               </div>
-            ) : (
-              <div className="mx-auto grid max-w-3xl gap-7 px-4 py-8 md:px-6"
-                   onClick={(e) => {
-                     const b = (e.target as HTMLElement).closest(".copy") as HTMLButtonElement | null
-                     if (b) navigator.clipboard.writeText(b.nextElementSibling?.textContent ?? "").then(() => { b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1400) })
-                   }}>
-                {current.messages.map((m, i) => <Message key={i} m={m} models={models} />)}
+              <div className="mx-auto w-full max-w-[772px] px-4">
+                {composer}
+                <p className="py-2.5 text-center text-[12px] text-muted-foreground">Lemon can make mistakes. Check important info.</p>
               </div>
-            )}
-          </div>
-
-          <form className="relative mx-auto w-full max-w-3xl px-3 pb-2 md:px-6" onSubmit={(e) => { e.preventDefault(); if (busy) busy.abort(); else send(input) }}>
-            <div className="rounded-[28px] border border-border bg-background p-2 shadow-[0_8px_30px_-12px_oklch(0_0_0/0.18)] transition-colors focus-within:border-foreground/25">
-              <label htmlFor="msg" className="sr-only">Message Lemon</label>
-              <Textarea id="msg" ref={ta} rows={1} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Message Lemon…" autoFocus
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(input) } }}
-                className="max-h-56 min-h-11 resize-none border-0 bg-transparent px-3 pt-2.5 text-[15px] shadow-none focus-visible:ring-0 dark:bg-transparent" />
-              <div className="flex items-center gap-2 px-1 pt-1">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="h-9 gap-1.5 rounded-full px-3 text-[14px]">
-                      {modelInfo.name} <ChevronDown className="text-muted-foreground" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" side="top" className="w-64 rounded-2xl p-1.5">
-                    <DropdownMenuLabel className="text-[12px] font-medium text-muted-foreground">Model</DropdownMenuLabel>
-                    {models.map((m) => (
-                      <DropdownMenuItem key={m.id} onSelect={() => setModel(m.id)} className="gap-3 rounded-xl px-2.5 py-2">
-                        <span className="flex-1"><span className="block text-sm font-medium">{m.name}</span><span className="block text-xs text-muted-foreground">{m.blurb}</span></span>
-                        {m.id === model && <Check />}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="h-9 gap-2 rounded-full px-3 text-[14px]" aria-label={`Reasoning effort: ${effortInfo.name}`}>
-                      <span className="flex items-end gap-0.5" aria-hidden>
-                        {[1, 2, 3].map((b) => <span key={b} className={cn("w-[3px] rounded-full", b <= EFFORTS.indexOf(effortInfo) + 1 ? "bg-foreground" : "bg-foreground/20")} style={{ height: 4 + b * 3 }} />)}
-                      </span>
-                      {effortInfo.name}
-                      <ChevronDown className="text-muted-foreground" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" side="top" className="w-64 rounded-2xl p-1.5">
-                    <DropdownMenuLabel className="text-[12px] font-medium text-muted-foreground">Reasoning effort</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    {EFFORTS.map((e) => (
-                      <DropdownMenuItem key={e.id} onSelect={() => setEffort(e.id)} className="gap-3 rounded-xl px-2.5 py-2">
-                        <span className="flex-1"><span className="block text-sm font-medium">{e.name}</span><span className="block text-xs text-muted-foreground">{e.blurb}</span></span>
-                        {e.id === effort && <Check />}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <span className="ml-auto hidden items-center gap-1 text-xs text-muted-foreground sm:flex"><Kbd>Enter</Kbd> to send</span>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button type="submit" size="icon" className="size-9 rounded-full" disabled={!busy && !input.trim()} aria-label={busy ? "Stop" : "Send"}>
-                      {busy ? <Square className="fill-current" /> : <ArrowUp className="size-[18px]" />}
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>{busy ? "Stop" : "Send"}</TooltipContent>
-                </Tooltip>
-              </div>
-            </div>
-            <p className="py-2 text-center text-xs text-muted-foreground">Lemon can make mistakes. Check important facts.</p>
-          </form>
+            </>
+          )}
         </main>
       </div>
     </TooltipProvider>
