@@ -5,7 +5,7 @@ import { Logo } from "@/components/brand"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { defaultBase, PUBLIC_BASE, store, useStore } from "@/lib/console"
+import { defaultBase, PUBLIC_BASE, selfHosted, store, useStore } from "@/lib/console"
 import { cn } from "@/lib/utils"
 import Docs from "./docs"
 import Keys from "./keys"
@@ -30,7 +30,7 @@ const fromHash = (): Section => {
   return (SECTIONS.some((s) => s.id === h) ? h : "playground") as Section
 }
 const host = (b: string) => { try { return new URL(b).host } catch { return b } }
-const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname) ? `${location.origin}/v1` : null
+const LOCAL = selfHosted() ? `${location.origin}/v1` : null
 
 /** Is the API answering? Polled every 30 s from /models' sibling health check. */
 function useOnline(base: string) {

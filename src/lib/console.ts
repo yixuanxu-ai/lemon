@@ -9,8 +9,11 @@ export function defaultBase(): string {
   if (q) return q.replace(/\/+$/, "").replace(/(\/v1)?$/, "/v1")
   const saved = localStorage.getItem("lemon.console.base")
   if (saved) return saved
-  return ["localhost", "127.0.0.1"].includes(location.hostname) ? `${location.origin}/v1` : PUBLIC_BASE
+  return selfHosted() ? `${location.origin}/v1` : PUBLIC_BASE
 }
+
+/** True when this page is served by the Lemon server itself (local or a private address), not by the static public site. */
+export const selfHosted = () => !/(^|\.)github\.io$|(^|\.)lemon\.bot\.nu$/.test(location.hostname)
 
 /** Keys are minted by the same server, next to /v1. */
 const keysRoot = (base: string) => base.replace(/\/v1\/?$/, "")
