@@ -1,23 +1,30 @@
 # Lemon website
 
-The Lemon landing page and chat. Plain HTML, CSS and JS, with a 3D lemon in three.js.
+Landing page and chat for Lemon 1. React + Vite + Tailwind + [shadcn/ui](https://ui.shadcn.com), with a three.js lemon planet.
 
-- `public/` is the static site. GitHub Pages deploys it on every push to `main` (`.github/workflows/pages.yml`).
-- `server.mjs` serves the site locally and runs the chat API (`/api/chat`, `/api/models`, `/api/health`), which talks to the model through Ollama.
+- `src/pages/landing.tsx`: landing page; `src/lib/lemon-scene.ts`: the 3D scene (planet, orbits, moon, starfield, phase lighting)
+- `src/pages/chat.tsx`: chat UI; `src/lib/api.ts`: chat API client
+- `server.mjs`: serves `dist/` and runs the chat API (`/api/chat`, `/api/models`, `/api/health`) against Ollama
 
-## Run locally
+## Develop
 
 ```bash
 npm install
-node server.mjs            # http://localhost:8787
+node server.mjs &          # API on :8787
+npm run dev                # site on :5173, /api proxied to :8787
 ```
 
-Env: `LEMON_OLLAMA` (default `http://127.0.0.1:11434`), `LEMON_MODEL` (default `lemon-1`), `PORT` (8787), `HOST` (127.0.0.1),
-`LEMON_ALLOWED_ORIGINS` (sites allowed to call the API, e.g. your GitHub Pages URL).
+## Production
 
-## GitHub Pages + the model server
+```bash
+npm run build && node server.mjs      # http://localhost:8787
+```
 
-Pages only hosts static files, so the chat API runs on the Lemon server. Put that server's public URL in `public/config.json`
-as `api_base`, and add the Pages URL to `LEMON_ALLOWED_ORIGINS` on the server.
+Env for `server.mjs`: `LEMON_OLLAMA` (default `http://127.0.0.1:11434`), `LEMON_MODEL` (default `lemon-1`), `PORT` (8787),
+`HOST` (127.0.0.1), `LEMON_ALLOWED_ORIGINS` (sites allowed to call the API, e.g. the GitHub Pages URL).
 
-three.js is vendored in `public/vendor/` (MIT, see `THREE-LICENSE`). Fonts: Anton, Inter, JetBrains Mono (SIL OFL).
+## GitHub Pages
+
+`.github/workflows/pages.yml` builds and deploys `dist/` on every push to `main`. Pages only hosts static files, so the chat
+API runs on the Lemon server: put its public URL in `public/config.json` (`api_base`) and add the Pages URL to
+`LEMON_ALLOWED_ORIGINS` there.

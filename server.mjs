@@ -1,5 +1,5 @@
 // Lemon website + chat API. No dependencies beyond Node 18+.
-//   node server.mjs                      -> http://localhost:8787
+//   npm run build && node server.mjs     -> http://localhost:8787
 // Env:
 //   PORT            default 8787
 //   LEMON_OLLAMA    Ollama base URL serving the model (default http://127.0.0.1:11434)
@@ -13,9 +13,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
-const PUBLIC = join(HERE, "public");
-const VENDOR = { "/vendor/three.module.js": join(HERE, "node_modules/three/build/three.module.js"),
-                 "/vendor/three.core.js": join(HERE, "node_modules/three/build/three.core.js") };
+const PUBLIC = join(HERE, "dist");          // npm run build
 const PORT = Number(process.env.PORT || 8787);
 const OLLAMA = (process.env.LEMON_OLLAMA || "http://127.0.0.1:11434").replace(/\/+$/, "");
 const BACKEND_MODEL = process.env.LEMON_MODEL || "lemon-1";
@@ -130,12 +128,6 @@ createServer(async (req, res) => {
   if (req.method === "GET" && p === "/api/models") return send(res, 200, { models: MODELS.map(({ id, name, blurb }) => ({ id, name, blurb })) });
   if (req.method === "GET" && p === "/api/health") return health(res);
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: "method not allowed" });
-  if (VENDOR[p]) return serveFile(res, VENDOR[p]);
-  if (p.startsWith("/vendor/jsm/")) {
-    const root = join(HERE, "node_modules/three/examples/jsm");
-    const f = normalize(join(root, p.slice("/vendor/jsm/".length)));
-    return f.startsWith(root) ? serveFile(res, f) : send(res, 403, "Forbidden", "text/plain");
-  }
   const route = p === "/" ? "/index.html" : p === "/chat" || p === "/chat/" ? "/chat.html" : p;
   const file = normalize(join(PUBLIC, route));
   if (!file.startsWith(PUBLIC)) return send(res, 403, "Forbidden", "text/plain");

@@ -1,4 +1,4 @@
 {
   "api_base": "",
-  "note": "Where the chat API lives when this site is served from GitHub Pages, e.g. the public URL of server.mjs on the Lemon server. Empty means same origin."
+  "note": "Public URL of the Lemon chat API (server.mjs on the Lemon server) when this site is served from GitHub Pages. Empty means same origin."
 }
