@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom"
-import { Check, ChevronRight, Copy, Menu, PanelLeft, RotateCcw, Sparkles, SquarePen, Trash2 } from "lucide-react"
+import { Check, Copy, Menu, PanelLeft, RotateCcw, Sparkles, SquarePen, Trash2 } from "lucide-react"
 
 import { Logo } from "@/components/brand"
 import { Composer } from "@/components/composer"
 import { ConsentDialog } from "@/components/consent"
 import { Highlight, reducedMotion, Scramble, Squeeze, StreamingProse, Words } from "@/components/motion"
 import { Button } from "@/components/ui/button"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -96,8 +95,26 @@ function IconAction({ label, onClick, children }: { label: string; onClick: () =
   )
 }
 
+/** Thinking stays hidden: one line, "Thinking with medium effort for 4s", counting up while it thinks. */
+function ThinkingLine({ m, pending }: { m: Msg; pending: boolean }) {
+  const started = useRef(Date.now())
+  const [, tick] = useState(0)
+  useEffect(() => {
+    if (!pending) return
+    const t = setInterval(() => tick((n) => n + 1), 1000)
+    return () => clearInterval(t)
+  }, [pending])
+  const secs = Math.max(1, Math.round((pending ? Date.now() - started.current : m.thinkMs ?? 0) / 1000))
+  const effort = m.effort ?? "medium"
+  return (
+    <p role={pending ? "status" : undefined} className="mb-3 flex items-center gap-1.5 text-[14px] text-muted-foreground">
+      {pending && <Squeeze className="mr-0.5" />}
+      <span className={cn(pending && "sweep")}>{pending ? "Thinking" : "Thought"} with {effort} effort for <span className="tabular-nums">{secs}s</span></span>
+    </p>
+  )
+}
+
 function Message({ m, last, busy, fresh, onRetry }: { m: Msg; last: boolean; busy: boolean; fresh?: boolean; onRetry: () => void }) {
-  const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   if (m.role === "user") {
     return (
@@ -107,20 +124,9 @@ function Message({ m, last, busy, fresh, onRetry }: { m: Msg; last: boolean; bus
     )
   }
   const pending = !m.content && !m.error
-  const secs = m.thinkMs ? Math.max(1, Math.round(m.thinkMs / 1000)) : 1
   return (
     <div className="group/msg">
-      {m.think && (
-        <Collapsible open={open} onOpenChange={setOpen} className="mb-3">
-          <CollapsibleTrigger className="flex items-center gap-1 text-[14px] text-muted-foreground hover:text-foreground">
-            {pending && <Squeeze className="mr-1" />}<span className={cn(pending && "sweep")}>{pending ? "Thinking" : `Thought for ${secs}s`}</span>
-            <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="mt-2 max-h-80 overflow-y-auto border-l border-border pl-4 text-[14px] leading-relaxed whitespace-pre-wrap text-muted-foreground">{m.think}</div>
-          </CollapsibleContent>
-        </Collapsible>
-      )}
+      {m.think && <ThinkingLine m={m} pending={pending} />}
       {m.error ? (
         <p className="text-[15px] text-muted-foreground">{m.error}</p>
       ) : m.content ? (
