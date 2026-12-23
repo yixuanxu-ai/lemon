@@ -11,8 +11,8 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 900,
     rollupOptions: {
-      input: { main: path.resolve(__dirname, "index.html"), chat: path.resolve(__dirname, "chat.html"), blog: path.resolve(__dirname, "blog.html"), login: path.resolve(__dirname, "login.html"), status: path.resolve(__dirname, "status.html") },
+      input: { main: path.resolve(__dirname, "index.html"), chat: path.resolve(__dirname, "chat.html"), blog: path.resolve(__dirname, "blog.html"), login: path.resolve(__dirname, "login.html"), status: path.resolve(__dirname, "status.html"), console: path.resolve(__dirname, "console.html") },
     },
   },
-  server: { proxy: { "/api": "http://127.0.0.1:8787" } },
+  server: { proxy: { "/api": "http://127.0.0.1:8787", "/v1": "http://127.0.0.1:8787" } },
 })

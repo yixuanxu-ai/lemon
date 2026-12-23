@@ -6,12 +6,15 @@
 //   LEMON_OLLAMA           Ollama base URL serving the model (default http://127.0.0.1:11434)
 //   LEMON_MODEL            model name inside Ollama (default lemon-1)
 //   LEMON_ALLOWED_ORIGINS  sites allowed to call /api from elsewhere, e.g. https://you.github.io (comma separated)
+//   LEMON_KEY_SIGNUPS      on/off: whether the dev console can create API keys (default on)
+//   LEMON_RATE_PER_MIN     /v1 requests per minute per API key (default 30)
 //   LEMON_COLLECT_DIR      where chats from people who allowed collection are saved (default ./data/collected)
 // The browser only ever sees Lemon model ids; the backend model name stays on the server.
 import { createServer } from "node:http";
 import { appendFile, mkdir, readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createOpenAI } from "./openai.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const PUBLIC = join(HERE, "dist");
@@ -202,23 +205,28 @@ async function serveFile(res, path) {
   } catch { send(res, 404, "Not found", "text/plain"); }
 }
 
+const openai = createOpenAI({ OLLAMA, BACKEND_MODEL, MODELS, EFFORT, DATA: join(HERE, "data"), readBody });
+
 createServer(async (req, res) => {
+  const path = new URL(req.url, "http://x").pathname;
+  if (path === "/v1" || path.startsWith("/v1/")) return openai.v1(req, res, path);   // OpenAI-compatible API, open CORS, key auth
   const origin = req.headers.origin;
   if (origin && ALLOWED.includes(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   }
   if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
   const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
   if (req.method === "POST" && p === "/api/chat") return chat(req, res);
   if (req.method === "POST" && p === "/api/title") return title(req, res);
+  if (p === "/api/keys" || p.startsWith("/api/keys/")) return openai.keysRoute(req, res, p);
   if (req.method === "GET" && p === "/api/models") return send(res, 200, { models: MODELS });
   if (req.method === "GET" && p === "/api/health") return health(res);
   if (req.method === "GET" && p === "/api/status") return status(res);
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: "method not allowed" });
-  const route = p === "/" ? "/index.html" : p === "/chat" || p === "/chat/" ? "/chat.html" : p === "/blog" || p === "/blog/" ? "/blog.html" : p === "/login" || p === "/login/" ? "/login.html" : p === "/status" || p === "/status/" ? "/status.html" : p;
+  const route = p === "/" ? "/index.html" : p === "/chat" || p === "/chat/" ? "/chat.html" : p === "/blog" || p === "/blog/" ? "/blog.html" : p === "/login" || p === "/login/" ? "/login.html" : p === "/status" || p === "/status/" ? "/status.html" : p === "/console" || p === "/console/" ? "/console.html" : p;
   const file = normalize(join(PUBLIC, route));
   if (!file.startsWith(PUBLIC)) return send(res, 403, "Forbidden", "text/plain");
   return serveFile(res, file);
