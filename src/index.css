@@ -147,6 +147,43 @@
 /* "Thinking" */
 .shimmer { animation: blink 1.1s steps(1) infinite; }
 
+/* ---------------------------------------------------------------- chat motion */
+/* streaming words: a lemon pixel block wipes in, then the ink resolves and the juice drains */
+.juice { animation: juice 620ms steps(6, end) both; border-radius: 0; }
+@keyframes juice {
+  0%   { color: transparent; background: linear-gradient(var(--lemon), var(--lemon)) left / 0% 100% no-repeat; }
+  30%  { color: transparent; background: linear-gradient(var(--lemon), var(--lemon)) left / 100% 100% no-repeat; }
+  60%  { color: var(--rind); background: linear-gradient(var(--lemon), var(--lemon)) right / 100% 100% no-repeat; }
+  100% { color: inherit; background: linear-gradient(var(--lemon), var(--lemon)) right / 0% 100% no-repeat; }
+}
+.prose-lemon pre .juice, .prose-lemon code .juice { animation: none; }
+
+/* your message: opens from the send-button corner in chunky pixel steps, text prints after */
+.bubble-in { animation: bubble-in 360ms steps(6, end) both; transform-origin: bottom right; }
+.bubble-in > span { animation: bubble-text 420ms steps(4, end) both; }
+@keyframes bubble-in { from { clip-path: inset(70% 0 0 85%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes bubble-text { 0%, 60% { opacity: 0; } 100% { opacity: 1; } }
+
+/* "Thinking": a stepped light sweeping across the letters */
+.sweep { background: linear-gradient(90deg, var(--dim) 0 40%, var(--ink) 45% 55%, var(--dim) 60% 100%) 0 0 / 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: sweep 1.4s steps(10) infinite; }
+@keyframes sweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+
+/* first message: the composer glides to the bottom; the headline breaks away in steps */
+::view-transition-group(composer) { animation-duration: 520ms; animation-timing-function: cubic-bezier(.2, .9, .1, 1); }
+::view-transition-old(root) { animation: vt-out 260ms steps(5) both; }
+::view-transition-new(root) { animation: vt-in 320ms 120ms steps(5) both; }
+@keyframes vt-out { to { opacity: 0; filter: blur(2px); } }
+@keyframes vt-in { from { opacity: 0; } }
+
+/* pop-up: grows from the centre in pixel steps */
+.pix-in { animation: pix-in 420ms steps(7, end) both; }
+@keyframes pix-in { from { clip-path: inset(46% 46% 46% 46%); } to { clip-path: inset(-12px -12px -12px -12px); } }
+.veil-in { animation: veil 300ms steps(4) both; }
+@keyframes veil { from { background-color: transparent; backdrop-filter: none; } }
+
+@media (prefers-reduced-motion: reduce) { .juice, .bubble-in, .bubble-in > span, .sweep, .pix-in, .veil-in { animation: none !important; } .sweep { color: var(--dim); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
@@ -174,8 +211,7 @@
 @keyframes cover-c { to { transform: translate(-38%, -4%) scale(1.2); } }
 /* consent pop-up: the chat gradient filling its right-hand panel */
 .consent-glow { overflow: hidden; background: #fffdf6; isolation: isolate; }
-.consent-glow::after { content: ""; position: absolute; inset: 0; backdrop-filter: blur(40px); z-index: 1; }
-.consent-glow span { position: absolute; width: 90%; height: 70%; border-radius: 50% !important; opacity: .8; }
+.consent-glow span { position: absolute; width: 90%; height: 70%; border-radius: 50% !important; opacity: .8; filter: blur(44px); }
 .consent-glow span:nth-child(1) { left: -20%; top: -10%; background: var(--lemon); animation: cover-a 14s ease-in-out infinite alternate; }
 .consent-glow span:nth-child(2) { right: -25%; top: 25%; background: #9fd4a9; animation: cover-b 17s ease-in-out infinite alternate; }
 .consent-glow span:nth-child(3) { left: 0; bottom: -25%; background: #ffc46b; animation: cover-c 20s ease-in-out infinite alternate; }

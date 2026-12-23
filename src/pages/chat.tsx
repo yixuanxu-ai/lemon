@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { Check, ChevronRight, Copy, Menu, PanelLeft, RotateCcw, Sparkles, SquarePen, Trash2 } from "lucide-react"
 
 import { Logo } from "@/components/brand"
 import { Composer } from "@/components/composer"
 import { ConsentDialog } from "@/components/consent"
+import { reducedMotion, Scramble, Squeeze, StreamingProse } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { DEFAULT_MODELS, fetchModels, fetchTitle, streamChat, type Effort, type Model, type Msg } from "@/lib/api"
-import { markdown } from "@/lib/markdown"
 import { cn } from "@/lib/utils"
 
 type Chat = { id: string; title: string; messages: Msg[]; at?: number }
@@ -56,7 +57,7 @@ function Sidebar({ chats, current, onNew, onOpen, onDelete, onClose }: {
             <ul>
               {cs.map((c) => (
                 <li key={c.id} className={cn("group flex items-center rounded-lg hover:bg-sidebar-accent", c.id === current && "bg-sidebar-accent")}>
-                  <button type="button" onClick={() => onOpen(c.id)} className="min-w-0 flex-1 truncate px-2.5 py-2 text-left text-[14px]">{c.title}</button>
+                  <button type="button" onClick={() => onOpen(c.id)} className="min-w-0 flex-1 truncate px-2.5 py-2 text-left text-[14px]"><Scramble text={c.title} /></button>
                   <button type="button" aria-label="Delete chat" onClick={() => onDelete(c.id)}
                     className="mr-1.5 grid size-6 place-items-center rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100">
                     <Trash2 className="size-3.5" />
@@ -95,13 +96,13 @@ function IconAction({ label, onClick, children }: { label: string; onClick: () =
   )
 }
 
-function Message({ m, last, busy, onRetry }: { m: Msg; last: boolean; busy: boolean; onRetry: () => void }) {
+function Message({ m, last, busy, fresh, onRetry }: { m: Msg; last: boolean; busy: boolean; fresh?: boolean; onRetry: () => void }) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   if (m.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[75%] bg-secondary px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{m.content}</div>
+        <div className={cn("max-w-[75%] bg-secondary px-4 py-2.5", fresh && "bubble-in")}><span className="block text-[15px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{m.content}</span></div>
       </div>
     )
   }
@@ -112,7 +113,7 @@ function Message({ m, last, busy, onRetry }: { m: Msg; last: boolean; busy: bool
       {m.think && (
         <Collapsible open={open} onOpenChange={setOpen} className="mb-3">
           <CollapsibleTrigger className="flex items-center gap-1 text-[14px] text-muted-foreground hover:text-foreground">
-            <span className={cn(pending && "shimmer")}>{pending ? "Thinking" : `Thought for ${secs}s`}</span>
+            {pending && <Squeeze className="mr-1" />}<span className={cn(pending && "sweep")}>{pending ? "Thinking" : `Thought for ${secs}s`}</span>
             <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />
           </CollapsibleTrigger>
           <CollapsibleContent>
@@ -123,9 +124,9 @@ function Message({ m, last, busy, onRetry }: { m: Msg; last: boolean; busy: bool
       {m.error ? (
         <p className="text-[15px] text-muted-foreground">{m.error}</p>
       ) : m.content ? (
-        <div className="prose-lemon text-[15px] leading-7 [overflow-wrap:anywhere]" dangerouslySetInnerHTML={{ __html: markdown(m.content) }} />
+        <StreamingProse text={m.content} live={last && busy} className="prose-lemon text-[15px] leading-7 [overflow-wrap:anywhere]" />
       ) : !m.think ? (
-        <span className="blink inline-block h-4 w-2.5 bg-ink" aria-label="Lemon is replying" />
+        <span role="status" aria-label="Lemon is replying" className="inline-flex"><Squeeze /></span>
       ) : null}
       {!pending && !(last && busy) && (
         <div className={cn("mt-1 -ml-2 flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100 focus-within:opacity-100", last && "opacity-100")}>
@@ -225,7 +226,7 @@ export default function ChatPage() {
 
   const clean = (ms: Msg[]) => ms.filter((m) => !m.error && (m.role === "user" || m.content)).map(({ role, content }) => ({ role, content }))
 
-  function send(text: string) {
+  function send(text: string, inTransition = false) {
     text = text.trim()
     if (!text || busy) return
     setInput("")
@@ -234,6 +235,12 @@ export default function ChatPage() {
     const user: Msg = { role: "user", content: text }
     const reply: Msg = { role: "assistant", content: "", think: "", model, effort }
     if (!id) {
+      const vt = (document as Document & { startViewTransition?: (cb: () => void) => unknown }).startViewTransition
+      // first message: the composer glides from the centre to the bottom instead of jumping
+      if (vt && !inTransition && !reducedMotion()) {
+        vt.call(document, () => flushSync(() => send(text, true)))
+        return
+      }
       id = uid()
       const cid = id
       const fallback = text.replace(/\s+/g, " ").slice(0, 60)
@@ -299,14 +306,14 @@ export default function ChatPage() {
                 <Button variant="ghost" size="icon" className="hidden rounded-lg text-muted-foreground md:inline-flex" aria-label="New chat" onClick={newChat}><SquarePen /></Button>
               </>
             )}
-            <span className="truncate px-2 text-[14px] text-muted-foreground">{current?.title}</span>
+            <span className="truncate px-2 text-[14px] text-muted-foreground">{current && <Scramble key={current.id} text={current.title} />}</span>
             <Button variant="ghost" size="icon" className="ml-auto rounded-lg text-muted-foreground md:hidden" aria-label="New chat" onClick={newChat}><SquarePen /></Button>
           </header>
 
           {empty ? (
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4 pb-[12vh]">
               <h1 className="mb-8 text-center text-[34px] leading-none font-semibold tracking-[-0.04em] sm:text-[44px]">What can I <span className="bg-lemon px-1.5 [box-shadow:inset_0_-4px_0_0_var(--lemon-deep)]">help</span> with?</h1>
-              <div className="w-full max-w-[740px]">{composer}</div>
+              <div className="w-full max-w-[740px] [view-transition-name:composer]">{composer}</div>
             </div>
           ) : (
             <>
@@ -318,12 +325,12 @@ export default function ChatPage() {
                        if (b) navigator.clipboard.writeText(b.nextElementSibling?.textContent ?? "").then(() => { b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1400) })
                      }}>
                   {current.messages.map((m, i) => (
-                    <Message key={i} m={m} last={i === current.messages.length - 1} busy={!!busy} onRetry={retry} />
+                    <Message key={i} m={m} last={i === current.messages.length - 1} busy={!!busy} fresh={!!busy && i === current.messages.length - 2} onRetry={retry} />
                   ))}
                 </div>
               </div>
               <div className="mx-auto w-full max-w-[772px] px-4">
-                {composer}
+                <div className="[view-transition-name:composer]">{composer}</div>
                 <p className="py-2.5 text-center text-[12px] text-dim">Lemon can make mistakes. Check important info.</p>
               </div>
             </>

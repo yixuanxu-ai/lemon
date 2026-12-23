@@ -136,7 +136,7 @@ async function chat(req, res) {
 const TITLE_SYSTEM = "Write a title for this chat in 2 to 6 words. Reply with the title only: no quotes, no full stop.";
 function cleanTitle(t) {
   t = String(t || "").trim().split("\n")[0] || "";
-  t = t.replace(/^(title|chat title)\s*:\s*/i, "").trim().replace(/^["'`*#]+|["'`*#]+$/g, "").trim();
+  t = t.replace(/^(title|chat title)\s*:\s*/i, "").replace(/^(\d+[.)]|[-*•])\s+/, "").trim().replace(/^["'`*#]+|["'`*#]+$/g, "").trim();
   t = t.replace(/[.!:;,]+$/, "").trim().slice(0, 60);
   return t.charAt(0).toUpperCase() + t.slice(1);
 }

@@ -5,10 +5,11 @@ import { cn } from "@/lib/utils"
 const KEY = "lemon.consent"
 const WAIT = 3
 
-/** First visit as a guest: says chats are collected, offers an opt-out, and holds Continue for 3 seconds so it gets read. */
+/** Every visit as a guest: says chats are collected, offers an opt-out, and holds Continue for 3 seconds so it gets read. */
 export function ConsentDialog() {
-  const [open, setOpen] = useState(() => !localStorage.getItem(KEY))
-  const [deny, setDeny] = useState(false)
+  // shown on every page load; the last choice is remembered and pre-filled
+  const [open, setOpen] = useState(true)
+  const [deny, setDeny] = useState(() => localStorage.getItem(KEY) === "deny")
   const [left, setLeft] = useState(WAIT)
   const box = useRef<HTMLDivElement>(null)
 
@@ -23,9 +24,9 @@ export function ConsentDialog() {
   const done = () => { localStorage.setItem(KEY, deny ? "deny" : "allow"); setOpen(false) }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4 backdrop-blur-[2px]">
+    <div className="veil-in fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4 backdrop-blur-[2px]">
       <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="consent-title" aria-describedby="consent-body"
-        className="grid w-full max-w-[760px] overflow-hidden bg-panel shadow-[0_0_0_1px_var(--ink),8px_8px_0_0_var(--ink)] outline-none md:grid-cols-[1.15fr_1fr]">
+        className="pix-in grid w-full max-w-[760px] overflow-hidden bg-panel shadow-[0_0_0_1px_var(--ink),8px_8px_0_0_var(--ink)] outline-none md:grid-cols-[1.15fr_1fr]">
         <div className="flex flex-col p-7 md:p-9">
           <p className="cap">Before you start</p>
           <h2 id="consent-title" className="mt-3 text-[28px] leading-[1.1] font-semibold tracking-[-0.035em]">We use chats to make Lemon better</h2>
