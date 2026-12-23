@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { ArrowUp, Check, ChevronDown, ChevronRight, Menu, Plus, Square, Trash2 } from "lucide-react"
+import { ArrowUp, Check, ChevronDown, ChevronRight, Menu, SquarePen, Square, Trash2 } from "lucide-react"
 
-import { LemonMark, Logo } from "@/components/brand"
+import { Logo, Mark } from "@/components/brand"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -11,7 +11,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { DEFAULT_MODELS, fetchModels, fetchOnline, streamChat, type Model, type Msg } from "@/lib/api"
+import { DEFAULT_MODELS, EFFORTS, fetchModels, fetchOnline, streamChat, type Effort, type Model, type Msg } from "@/lib/api"
 import { markdown } from "@/lib/markdown"
 import { cn } from "@/lib/utils"
 
@@ -34,10 +34,10 @@ function Sidebar({ chats, current, online, onNew, onOpen, onDelete }: {
   return (
     <div className="flex h-full flex-col gap-3 p-3">
       <div className="flex h-11 items-center px-2"><Logo /></div>
-      <Button onClick={onNew} className="h-10 justify-start gap-2 rounded-full px-4">
-        <Plus /> New chat
+      <Button onClick={onNew} variant="ghost" className="h-10 justify-start gap-2 rounded-xl px-3 text-[14px]">
+        <SquarePen /> New chat
       </Button>
-      <div className="label-mono px-3 pt-3">Log</div>
+      <div className="px-3 pt-3 text-[12px] font-medium text-muted-foreground">Chats</div>
       <ScrollArea className="-mx-1 min-h-0 flex-1 px-1">
         <ul className="grid gap-0.5">
           {chats.length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">No chats yet.</li>}
@@ -54,8 +54,8 @@ function Sidebar({ chats, current, online, onNew, onOpen, onDelete }: {
         </ul>
       </ScrollArea>
       <div className="flex items-center gap-2 border-t border-sidebar-border px-3 pt-3 pb-1">
-        <span className={cn("size-2 rounded-full", online ? "bg-emerald-400 shadow-[0_0_0_3px_oklch(0.77_0.17_160/0.2)]" : online === false ? "bg-destructive" : "bg-muted-foreground")} />
-        <span className="label-mono">{online ? "Signal acquired" : online === false ? "No signal" : "Scanning…"}</span>
+        <span className={cn("size-2 rounded-full", online ? "bg-foreground" : "border border-muted-foreground")} />
+        <span className="text-[12px] text-muted-foreground">{online ? "Lemon is online" : online === false ? "Lemon is offline" : "Connecting…"}</span>
       </div>
     </div>
   )
@@ -70,20 +70,20 @@ function Message({ m, models }: { m: Msg; models: Model[] }) {
       </div>
     )
   }
-  const name = models.find((x) => x.id === m.model)?.name ?? "Lemon"
+  void models
+  const secs = m.thinkMs ? Math.max(1, Math.round(m.thinkMs / 1000)) : 0
   return (
     <div className="flex gap-3">
-      <div className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full border border-border bg-card"><LemonMark className="size-5" /></div>
-      <div className="min-w-0 flex-1">
-        <div className="label-mono mb-2 mt-2">{name}</div>
+      <div className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-border"><Mark className="size-4" /></div>
+      <div className="min-w-0 flex-1 pt-0.5">
         {m.think && (
-          <Collapsible open={open} onOpenChange={setOpen} className="mb-3 rounded-2xl border border-border bg-card/60">
-            <CollapsibleTrigger className="flex w-full items-center gap-2 px-4 py-2.5 text-left">
-              <ChevronRight className={cn("size-3.5 text-muted-foreground transition-transform", open && "rotate-90")} />
-              <span className="label-mono">{m.content ? "Thought trajectory" : "Thinking…"}</span>
+          <Collapsible open={open} onOpenChange={setOpen} className="mb-3">
+            <CollapsibleTrigger className="group flex items-center gap-1 text-[14px] text-muted-foreground hover:text-foreground">
+              <span className={cn(!m.content && !m.error && "animate-pulse")}>{m.content || m.error ? `Thought for ${secs || 1} second${secs === 1 ? "" : "s"}` : "Thinking…"}</span>
+              <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} />
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <div className="max-h-72 overflow-y-auto px-4 pb-3 text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">{m.think}</div>
+              <div className="mt-2 max-h-72 overflow-y-auto border-l-2 border-border pl-4 text-[14px] leading-relaxed whitespace-pre-wrap text-muted-foreground">{m.think}</div>
             </CollapsibleContent>
           </Collapsible>
         )}
@@ -93,10 +93,10 @@ function Message({ m, models }: { m: Msg; models: Model[] }) {
           <div className="prose-lemon text-[15px] leading-7 [overflow-wrap:anywhere]" dangerouslySetInnerHTML={{ __html: markdown(m.content) }} />
         ) : (
           <div className="flex gap-1.5 py-2" aria-label="Lemon is replying">
-            {[0, 1, 2].map((i) => <span key={i} className="size-1.5 animate-pulse rounded-full bg-primary" style={{ animationDelay: `${i * 160}ms` }} />)}
+            {[0, 1, 2].map((i) => <span key={i} className="size-1.5 animate-pulse rounded-full bg-foreground" style={{ animationDelay: `${i * 160}ms` }} />)}
           </div>
         )}
-        {m.ms && !m.error ? <div className="label-mono mt-3 opacity-70">{m.tokens ?? 0} tokens · {(m.ms / 1000).toFixed(1)}s</div> : null}
+        {m.ms && !m.error ? <div className="mt-3 text-[12px] text-muted-foreground">{m.tokens ?? 0} tokens · {(m.ms / 1000).toFixed(1)}s · {m.effort ?? "medium"} effort</div> : null}
       </div>
     </div>
   )
@@ -106,7 +106,8 @@ export default function ChatPage() {
   const [chats, setChats] = useState<Chat[]>(load)
   const [currentId, setCurrentId] = useState<string | null>(null)
   const [models, setModels] = useState<Model[]>(DEFAULT_MODELS)
-  const [model, setModel] = useState(() => new URLSearchParams(location.search).get("model") || localStorage.getItem("lemon.model") || "lemon-1")
+  const [model, setModel] = useState("lemon-1")
+  const [effort, setEffort] = useState<Effort>(() => (["low", "medium", "high"].includes(localStorage.getItem("lemon.effort") ?? "") ? localStorage.getItem("lemon.effort") as Effort : "medium"))
   const [input, setInput] = useState("")
   const [busy, setBusy] = useState<AbortController | null>(null)
   const [online, setOnline] = useState<boolean | null>(null)
@@ -118,7 +119,8 @@ export default function ChatPage() {
   const modelInfo = models.find((m) => m.id === model) ?? models[0]
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(chats.slice(0, 60))) }, [chats])
-  useEffect(() => { localStorage.setItem("lemon.model", model) }, [model])
+  useEffect(() => { localStorage.setItem("lemon.effort", effort) }, [effort])
+  const effortInfo = EFFORTS.find((e) => e.id === effort) ?? EFFORTS[1]
   useEffect(() => {
     fetchModels().then(setModels)
     const tick = () => fetchOnline().then(setOnline)
@@ -151,7 +153,7 @@ export default function ChatPage() {
     let id = currentId
     const history = (current?.messages ?? []).filter((m) => !m.error && (m.role === "user" || m.content)).map(({ role, content }) => ({ role, content }))
     const user: Msg = { role: "user", content: text }
-    const reply: Msg = { role: "assistant", content: "", think: "", model }
+    const reply: Msg = { role: "assistant", content: "", think: "", model, effort }
     if (!id) {
       id = uid()
       const chat: Chat = { id, title: text.slice(0, 48), messages: [user, reply] }
@@ -170,7 +172,7 @@ export default function ChatPage() {
     const cid = id
     let got = false
     try {
-      await streamChat(model, [...history, { role: "user", content: text }], (e) => {
+      await streamChat(model, effort, [...history, { role: "user", content: text }], (e) => {
         if (e.text || e.think) got = true
         patchLast(cid, (m) => ({
           ...m,
@@ -179,6 +181,7 @@ export default function ChatPage() {
           error: e.error ?? m.error,
           ms: e.done ? e.ms : m.ms,
           tokens: e.done ? e.tokens : m.tokens,
+          thinkMs: e.done ? e.thinkMs : m.thinkMs,
         }))
       }, ctrl.signal)
     } catch (err) {
@@ -211,25 +214,19 @@ export default function ChatPage() {
         </Sheet>
 
         <main className="relative flex min-w-0 flex-1 flex-col">
-          <div aria-hidden className="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
-          <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-border/60 px-3 md:px-5">
+          <header className="relative flex h-14 shrink-0 items-center gap-2 px-3 md:px-5">
             <Button variant="ghost" size="icon" className="rounded-full md:hidden" aria-label="Show chats" onClick={() => setSheet(true)}><Menu /></Button>
-            <span className="label-mono truncate">LMN-01 / {current?.title ?? "New chat"}</span>
-            <Badge variant="outline" className="ml-auto rounded-full font-mono text-[10px] tracking-[0.12em] uppercase">{modelInfo.name}</Badge>
+            <span className="truncate text-[15px] font-medium">{modelInfo.name}</span>
+            <Badge variant="secondary" className="ml-1 rounded-full text-[11px] font-normal">{effortInfo.name} effort</Badge>
           </header>
 
           <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120 }}
                className="relative min-h-0 flex-1 overflow-y-auto" aria-live="polite">
             {!current || current.messages.length === 0 ? (
               <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center gap-8 px-5 pb-10 text-center">
-                <div className="relative grid size-20 place-items-center">
-                  <div className="absolute inset-0 animate-[spin_30s_linear_infinite] rounded-full border border-dashed border-border" />
-                  <div className="absolute inset-3 rounded-full border border-border" />
-                  <LemonMark className="size-9" />
-                </div>
                 <div>
-                  <h1 className="text-3xl font-semibold tracking-[-0.03em] md:text-4xl">What should we look at today?</h1>
-                  <p className="mt-2 text-muted-foreground">Ask anything. Switch to Think for harder problems.</p>
+                  <h1 className="text-3xl font-medium tracking-[-0.035em] md:text-4xl">What can I help with?</h1>
+                  <p className="mt-2 text-muted-foreground">Turn reasoning effort up for harder problems.</p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-2">
                   {SUGGESTIONS.map((s) => (
@@ -249,7 +246,7 @@ export default function ChatPage() {
           </div>
 
           <form className="relative mx-auto w-full max-w-3xl px-3 pb-2 md:px-6" onSubmit={(e) => { e.preventDefault(); if (busy) busy.abort(); else send(input) }}>
-            <div className="rounded-[28px] border border-border bg-card/90 p-2 shadow-[0_10px_40px_-12px_oklch(0_0_0/0.6)] backdrop-blur-xl transition-colors focus-within:border-primary/40">
+            <div className="rounded-[28px] border border-border bg-background p-2 shadow-[0_8px_30px_-12px_oklch(0_0_0/0.18)] transition-colors focus-within:border-foreground/25">
               <label htmlFor="msg" className="sr-only">Message Lemon</label>
               <Textarea id="msg" ref={ta} rows={1} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Message Lemon…" autoFocus
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(input) } }}
@@ -257,20 +254,37 @@ export default function ChatPage() {
               <div className="flex items-center gap-2 px-1 pt-1">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="h-9 gap-2 rounded-full pr-3 pl-2.5">
-                      <span className={cn("size-2.5 rounded-full", model.includes("think") ? "bg-sky-300" : "bg-primary")} />
-                      {modelInfo.name}
+                    <Button variant="ghost" className="h-9 gap-1.5 rounded-full px-3 text-[14px]">
+                      {modelInfo.name} <ChevronDown className="text-muted-foreground" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" side="top" className="w-64 rounded-2xl p-1.5">
+                    <DropdownMenuLabel className="text-[12px] font-medium text-muted-foreground">Model</DropdownMenuLabel>
+                    {models.map((m) => (
+                      <DropdownMenuItem key={m.id} onSelect={() => setModel(m.id)} className="gap-3 rounded-xl px-2.5 py-2">
+                        <span className="flex-1"><span className="block text-sm font-medium">{m.name}</span><span className="block text-xs text-muted-foreground">{m.blurb}</span></span>
+                        {m.id === model && <Check />}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="h-9 gap-2 rounded-full px-3 text-[14px]" aria-label={`Reasoning effort: ${effortInfo.name}`}>
+                      <span className="flex items-end gap-0.5" aria-hidden>
+                        {[1, 2, 3].map((b) => <span key={b} className={cn("w-[3px] rounded-full", b <= EFFORTS.indexOf(effortInfo) + 1 ? "bg-foreground" : "bg-foreground/20")} style={{ height: 4 + b * 3 }} />)}
+                      </span>
+                      {effortInfo.name}
                       <ChevronDown className="text-muted-foreground" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" side="top" className="w-64 rounded-2xl p-1.5">
-                    <DropdownMenuLabel className="label-mono">Model</DropdownMenuLabel>
+                    <DropdownMenuLabel className="text-[12px] font-medium text-muted-foreground">Reasoning effort</DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    {models.map((m) => (
-                      <DropdownMenuItem key={m.id} onSelect={() => setModel(m.id)} className="gap-3 rounded-xl px-2.5 py-2">
-                        <span className={cn("size-2.5 shrink-0 rounded-full", m.id.includes("think") ? "bg-sky-300" : "bg-primary")} />
-                        <span className="flex-1"><span className="block text-sm font-medium">{m.name}</span><span className="block text-xs text-muted-foreground">{m.blurb}</span></span>
-                        {m.id === model && <Check className="text-primary" />}
+                    {EFFORTS.map((e) => (
+                      <DropdownMenuItem key={e.id} onSelect={() => setEffort(e.id)} className="gap-3 rounded-xl px-2.5 py-2">
+                        <span className="flex-1"><span className="block text-sm font-medium">{e.name}</span><span className="block text-xs text-muted-foreground">{e.blurb}</span></span>
+                        {e.id === effort && <Check />}
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>

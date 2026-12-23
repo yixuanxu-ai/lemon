@@ -1,11 +1,11 @@
 // Lemon website + chat API. No dependencies beyond Node 18+.
 //   npm run build && node server.mjs     -> http://localhost:8787
 // Env:
-//   PORT            default 8787
-//   LEMON_OLLAMA    Ollama base URL serving the model (default http://127.0.0.1:11434)
-//   LEMON_MODEL     model name inside Ollama (default lemon-1)
-//   LEMON_ALLOWED_ORIGINS  sites allowed to call /api from elsewhere, e.g. https://you.github.io
-//   HOST            bind address (default 127.0.0.1)
+//   PORT                   default 8787
+//   HOST                   bind address (default 127.0.0.1)
+//   LEMON_OLLAMA           Ollama base URL serving the model (default http://127.0.0.1:11434)
+//   LEMON_MODEL            model name inside Ollama (default lemon-1)
+//   LEMON_ALLOWED_ORIGINS  sites allowed to call /api from elsewhere, e.g. https://you.github.io (comma separated)
 // The browser only ever sees Lemon model ids; the backend model name stays on the server.
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
@@ -13,20 +13,25 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
-const PUBLIC = join(HERE, "dist");          // npm run build
+const PUBLIC = join(HERE, "dist");
 const PORT = Number(process.env.PORT || 8787);
+const HOST = process.env.HOST || "127.0.0.1";
 const OLLAMA = (process.env.LEMON_OLLAMA || "http://127.0.0.1:11434").replace(/\/+$/, "");
 const BACKEND_MODEL = process.env.LEMON_MODEL || "lemon-1";
-// Sites allowed to call the API from another origin, e.g. the GitHub Pages URL. Comma separated.
 const ALLOWED = (process.env.LEMON_ALLOWED_ORIGINS || "").split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean);
-const HOST = process.env.HOST || "127.0.0.1";
 
-const MODELS = [
-  { id: "lemon-1", name: "Lemon 1", blurb: "Fast answers", think: false },
-  { id: "lemon-1-think", name: "Lemon 1 Think", blurb: "Thinks before it answers", think: true },
-];
+const MODELS = [{ id: "lemon-1", name: "Lemon 1", blurb: "Fast, small assistant for chat, code and tools" }];
+
+// Reasoning effort. Low answers directly; medium and high think first, within a token budget.
+// The system line also tells the model the effort, so a model trained on effort-tagged data can follow it on its own.
+const EFFORT = {
+  low: { think: false, budget: 0, answer: 1024, system: "Reasoning effort: low. Answer directly." },
+  medium: { think: true, budget: 700, answer: 1200, system: "Reasoning effort: medium. Think briefly, then answer." },
+  high: { think: true, budget: 2600, answer: 1600, system: "Reasoning effort: high. Think carefully and check your work, then answer." },
+};
+
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript",
-  ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".json": "application/json", ".ico": "image/x-icon" };
+  ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".woff": "font/woff", ".json": "application/json", ".ico": "image/x-icon" };
 
 function send(res, code, body, type = "application/json") {
   res.writeHead(code, { "Content-Type": type, "Cache-Control": "no-store" });
@@ -49,11 +54,36 @@ function cleanMessages(list) {
   return out.length && out[out.length - 1].role === "user" ? out : null;
 }
 
-// POST /api/chat {model, messages:[{role,content}]} -> NDJSON stream of {think}|{text}|{done,ms,tokens}|{error}
+// One streamed Ollama /api/chat call. onChunk(message) returns false to stop early.
+async function ollamaChat(body, signal, onChunk) {
+  const r = await fetch(`${OLLAMA}/api/chat`, { method: "POST", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok || !r.body) throw new Error(`backend ${r.status}`);
+  const dec = new TextDecoder(); let buf = "", tokens = 0;
+  const reader = r.body.getReader();
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line) continue;
+      const ev = JSON.parse(line);
+      if (ev.error) throw new Error("backend error");
+      if (ev.done) tokens = ev.eval_count || 0;
+      const m = ev.message || {};
+      if ((m.thinking || m.content) && onChunk(m) === false) { await reader.cancel(); return { stopped: true, tokens }; }
+    }
+  }
+  return { stopped: false, tokens };
+}
+
+// POST /api/chat {model, effort, messages} -> NDJSON: {think} | {text} | {done, ms, tokens, thinkMs} | {error}
 async function chat(req, res) {
   let body;
   try { body = await readBody(req); } catch { return send(res, 400, { error: "bad request" }); }
-  const model = MODELS.find((m) => m.id === body.model);
+  const model = MODELS.find((m) => m.id === (body.model || "lemon-1"));
+  const cfg = EFFORT[body.effort] || EFFORT.medium;
   const messages = cleanMessages(body.messages);
   if (!model || !messages) return send(res, 400, { error: "bad request" });
 
@@ -62,33 +92,35 @@ async function chat(req, res) {
   const ctrl = new AbortController();
   res.on("close", () => ctrl.abort());
   const t0 = Date.now();
+  const convo = [{ role: "system", content: cfg.system }, ...messages];
+  const opts = { temperature: cfg.think ? 0.6 : 0.7, top_p: 0.9 };
+  let thinking = "", content = "", thinkTokens = 0, thinkEnd = 0, tokens = 0;
+
   try {
-    const r = await fetch(`${OLLAMA}/api/chat`, {
-      method: "POST", signal: ctrl.signal, headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model: BACKEND_MODEL, messages, stream: true, think: model.think, keep_alive: "30m",
-                             options: { temperature: model.think ? 0.6 : 0.7, top_p: 0.9, num_predict: model.think ? 1536 : 1024 } }),
-    });
-    if (!r.ok || !r.body) throw new Error(`backend ${r.status}`);
-    const dec = new TextDecoder(); let buf = "", tokens = 0;
-    for await (const chunk of r.body) {
-      buf += dec.decode(chunk, { stream: true });
-      let i;
-      while ((i = buf.indexOf("\n")) >= 0) {
-        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-        if (!line) continue;
-        const ev = JSON.parse(line);
-        if (ev.error) throw new Error("backend error");
-        const m = ev.message || {};
-        if (m.thinking) write({ think: m.thinking });
-        if (m.content) write({ text: m.content });
-        if (ev.done) tokens = ev.eval_count || tokens;
+    const first = await ollamaChat({ model: BACKEND_MODEL, messages: convo, stream: true, think: cfg.think, keep_alive: "30m",
+      options: { ...opts, num_predict: cfg.budget + cfg.answer } }, ctrl.signal, (m) => {
+      if (m.thinking) {
+        thinking += m.thinking; thinkTokens++; write({ think: m.thinking });
+        if (thinkTokens >= cfg.budget) return false;
       }
+      if (m.content) { if (!thinkEnd) thinkEnd = Date.now(); content += m.content; write({ text: m.content }); }
+    });
+    tokens = first.tokens;
+    // Thought past its budget (or ran out before answering): answer now, using the notes so far.
+    if (cfg.think && !content.trim()) {
+      thinkEnd = thinkEnd || Date.now();
+      const notes = thinking.slice(-4000);
+      const followUp = [...convo.slice(0, -1),
+        { role: "user", content: `${messages.at(-1).content}\n\n[Your notes so far, for reference: ${notes}]\nGive your final answer now.` }];
+      const second = await ollamaChat({ model: BACKEND_MODEL, messages: followUp, stream: true, think: false, keep_alive: "30m",
+        options: { ...opts, num_predict: cfg.answer } }, ctrl.signal, (m) => { if (m.content) { content += m.content; write({ text: m.content }); } });
+      tokens += second.tokens;
     }
-    write({ done: true, ms: Date.now() - t0, tokens });
+    write({ done: true, ms: Date.now() - t0, tokens: tokens || thinkTokens, thinkMs: cfg.think && thinking ? (thinkEnd || Date.now()) - t0 : 0 });
   } catch (e) {
     if (!ctrl.signal.aborted) {
       const offline = /fetch failed|ECONNREFUSED|backend 404/.test(String(e?.cause?.code || e?.message || e));
-      write({ error: offline ? "Lemon is offline right now. The kitchen is closed, try again soon." : "Something went wrong squeezing that answer." });
+      write({ error: offline ? "Lemon is offline right now. Please try again soon." : "Something went wrong. Please try again." });
     }
   }
   res.end();
@@ -98,8 +130,7 @@ async function health(res) {
   try {
     const r = await fetch(`${OLLAMA}/api/tags`, { signal: AbortSignal.timeout(2500) });
     const tags = r.ok ? (await r.json()).models || [] : [];
-    const up = tags.some((t) => t.name === BACKEND_MODEL || t.name === `${BACKEND_MODEL}:latest`);
-    send(res, 200, { online: up });
+    send(res, 200, { online: tags.some((t) => t.name === BACKEND_MODEL || t.name === `${BACKEND_MODEL}:latest`) });
   } catch { send(res, 200, { online: false }); }
 }
 
@@ -108,7 +139,7 @@ async function serveFile(res, path) {
     const s = await stat(path);
     if (!s.isFile()) throw new Error();
     res.writeHead(200, { "Content-Type": TYPES[extname(path)] || "application/octet-stream",
-      "Cache-Control": extname(path) === ".woff2" ? "public, max-age=31536000" : "no-cache" });
+      "Cache-Control": path.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache" });
     res.end(await readFile(path));
   } catch { send(res, 404, "Not found", "text/plain"); }
 }
@@ -122,10 +153,9 @@ createServer(async (req, res) => {
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   }
   if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
-  const url = new URL(req.url, "http://x");
-  const p = decodeURIComponent(url.pathname);
+  const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
   if (req.method === "POST" && p === "/api/chat") return chat(req, res);
-  if (req.method === "GET" && p === "/api/models") return send(res, 200, { models: MODELS.map(({ id, name, blurb }) => ({ id, name, blurb })) });
+  if (req.method === "GET" && p === "/api/models") return send(res, 200, { models: MODELS });
   if (req.method === "GET" && p === "/api/health") return health(res);
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: "method not allowed" });
   const route = p === "/" ? "/index.html" : p === "/chat" || p === "/chat/" ? "/chat.html" : p;

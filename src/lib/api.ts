@@ -2,11 +2,15 @@
 // on GitHub Pages the API base comes from config.json, or ?api=... for testing.
 export type Role = "user" | "assistant"
 export type Model = { id: string; name: string; blurb: string }
-export type Msg = { role: Role; content: string; model?: string; think?: string; error?: string; ms?: number; tokens?: number }
+export type Effort = "low" | "medium" | "high"
+export type Msg = { role: Role; content: string; model?: string; effort?: Effort; think?: string; error?: string; ms?: number; tokens?: number; thinkMs?: number }
 
-export const DEFAULT_MODELS: Model[] = [
-  { id: "lemon-1", name: "Lemon 1", blurb: "Fast answers" },
-  { id: "lemon-1-think", name: "Lemon 1 Think", blurb: "Thinks before it answers" },
+export const DEFAULT_MODELS: Model[] = [{ id: "lemon-1", name: "Lemon 1", blurb: "Fast, small assistant for chat, code and tools" }]
+
+export const EFFORTS: { id: Effort; name: string; blurb: string }[] = [
+  { id: "low", name: "Low", blurb: "Answers right away" },
+  { id: "medium", name: "Medium", blurb: "Thinks briefly first" },
+  { id: "high", name: "High", blurb: "Thinks it through, slower" },
 ]
 
 let base: string | null = null
@@ -44,14 +48,14 @@ export async function fetchOnline(): Promise<boolean> {
   }
 }
 
-type Event = { think?: string; text?: string; error?: string; done?: boolean; ms?: number; tokens?: number }
+type Event = { think?: string; text?: string; error?: string; done?: boolean; ms?: number; tokens?: number; thinkMs?: number }
 
 /** Stream one reply; calls onEvent for every server event. */
-export async function streamChat(model: string, messages: { role: Role; content: string }[], onEvent: (e: Event) => void, signal: AbortSignal) {
+export async function streamChat(model: string, effort: Effort, messages: { role: Role; content: string }[], onEvent: (e: Event) => void, signal: AbortSignal) {
   const r = await fetch(`${await apiBase()}/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ model, messages }),
+    body: JSON.stringify({ model, effort, messages }),
     signal,
   })
   if (!r.ok || !r.body) throw new Error(`http ${r.status}`)
