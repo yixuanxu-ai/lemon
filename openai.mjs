@@ -16,13 +16,17 @@ export function createOpenAI({ OLLAMA, MODELS, EFFORT, samplingFor, DATA, readBo
   // ------------------------------------------------------------------ keys
   let keys = [];                                   // {id, name, hash, prefix, created, requests, tokens, lastUsed}
   const loaded = readFile(KEYS_FILE, "utf8").then((t) => { keys = JSON.parse(t); }).catch(() => {});
-  let saveTimer = null;
+  // Writes run one at a time (a chain), so two saves never race on the same .tmp file; a failed write is logged,
+  // never thrown, because an unhandled rejection would take the whole server down.
+  let saveTimer = null, writing = Promise.resolve();
   const save = () => {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(async () => {
-      await mkdir(DATA, { recursive: true });
-      await writeFile(KEYS_FILE + ".tmp", JSON.stringify(keys, null, 1));
-      await rename(KEYS_FILE + ".tmp", KEYS_FILE);
+    saveTimer = setTimeout(() => {
+      writing = writing.then(async () => {
+        await mkdir(DATA, { recursive: true });
+        await writeFile(KEYS_FILE + ".tmp", JSON.stringify(keys, null, 1));
+        await rename(KEYS_FILE + ".tmp", KEYS_FILE);
+      }).catch((e) => console.error("saving keys failed:", e.message));
     }, 500);
   };
   const sha = (s) => createHash("sha256").update(s).digest("hex");
