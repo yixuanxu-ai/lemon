@@ -1,8 +1,8 @@
 # Lemon website
 
-Landing page and chat for Lemon 1. React + Vite + Tailwind + [shadcn/ui](https://ui.shadcn.com), pixel-art style (Tiny5 font, sprites drawn in code).
+Landing page and chat for Lemon 1. React + Vite + Tailwind + [shadcn/ui](https://ui.shadcn.com), Lemon identity: ink on lemon-peel paper, juice-label rules, and a pixel lemon slice whose three segments double as the reasoning-effort meter (sprites drawn in code).
 
-- `src/pages/landing.tsx` + `src/landing.css`: landing page and its pixel scenery; `src/components/pixel.tsx`: the sprites (lemon mascot, slice, big lemon)
+- `src/pages/landing.tsx` + `src/landing.css`: landing page; `src/components/pixel.tsx`: the slice/effort sprite, pixel icons and tile art
 - `src/pages/chat.tsx`: chat UI; `src/lib/api.ts`: chat API client
 - `server.mjs`: serves `dist/` and runs the chat API (`/api/chat`, `/api/models`, `/api/health`) against Ollama
 

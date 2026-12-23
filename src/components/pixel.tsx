@@ -3,98 +3,118 @@ import { cn } from "@/lib/utils"
 /* Pixel sprites drawn from code: each sprite is a grid of palette keys, rendered as crisp SVG squares. */
 
 const PAL: Record<string, string> = {
-  k: "#1a1206", // outline
-  y: "#fce35a", // lemon
-  Y: "#fff4a8", // lemon highlight
-  o: "#d9ad22", // lemon shade
-  O: "#a87d10", // deep shade / rind
-  g: "#6ee07a", // leaf
-  G: "#2f8a3a", // leaf shade
-  w: "#ffffff",
-  p: "#f87898", // blush
-  c: "#fff9d8", // slice flesh light
+  k: "#15130e", // ink outline
+  L: "#ffd43b", // lit segment
+  D: "#f2b705", // lit segment shade
+  u: "#ece5cf", // unlit segment
+  U: "#ddd4b8", // unlit shade
+  w: "#fffbea", // pith (segment walls)
+  O: "#e09a0c", // rind
+  g: "#2f7d4f", // leaf
+  G: "#4fa36e", // leaf light
+  p: "#fffdf6", // paper
 }
 
 type Grid = string[][]
-
 const blank = (w: number, h: number): Grid => Array.from({ length: h }, () => Array(w).fill("."))
 
-/** Add a 1px dark outline around every filled pixel. */
 function outline(g: Grid): Grid {
-  const h = g.length, w = g[0].length
   const out = g.map((r) => [...r])
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
+  for (let y = 0; y < g.length; y++)
+    for (let x = 0; x < g[0].length; x++) {
       if (g[y][x] !== ".") continue
-      const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => g[y + dy]?.[x + dx] && g[y + dy][x + dx] !== "." && g[y + dy][x + dx] !== "k")
-      if (n) out[y][x] = "k"
+      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const c = g[y + dy]?.[x + dx]; return c && c !== "." && c !== "k" })) out[y][x] = "k"
     }
   return out
 }
 
-/** A lemon body: an ellipse with a nub at each end, shaded from the top left. */
-function lemonBody(w: number, h: number, top = 0): Grid {
-  const g = blank(w, h)
-  const cx = (w - 1) / 2, cy = top + (h - top - 1) / 2
-  const rx = w / 2 - 2.2, ry = (h - top) / 2 - 1.2
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const dx = (x - cx) / rx, dy = (y - cy) / ry
-      const d = dx * dx + dy * dy
-      const nub = Math.abs(y - cy) < 1 && Math.abs(x - cx) <= rx + 1.2
-      if (d <= 1 || nub) {
-        const light = -dx * 0.55 - dy * 0.8
-        g[y][x] = light > 0.55 ? "Y" : light < -0.55 ? "o" : "y"
-      }
-    }
-  return g
-}
-
-/** The Lemon mascot. frame 0/1 swaps the legs for a walk cycle. */
-export function mascot(frame = 0, face: "happy" | "think" = "happy"): Grid {
-  const W = 18, H = 18
-  const body = lemonBody(W, 15, 2)
-  // leaf + stem
-  ;[[9, 0, "G"], [10, 0, "g"], [11, 0, "g"], [9, 1, "G"], [10, 1, "g"], [11, 1, "g"], [12, 1, "g"], [9, 2, "O"]].forEach(([x, y, c]) => (body[y as number][x as number] = c as string))
-  // eyes
-  const ey = 7
-  ;[[5, ey], [6, ey], [5, ey + 1], [6, ey + 1], [11, ey], [12, ey], [11, ey + 1], [12, ey + 1]].forEach(([x, y]) => (body[y][x] = "k"))
-  body[ey][5] = "w"; body[ey][11] = "w"
-  if (face === "think") { body[ey][6] = "w"; body[ey][12] = "w"; body[ey][5] = "k"; body[ey][11] = "k" }
-  // blush + mouth
-  body[ey + 2][3] = "p"; body[ey + 2][14] = "p"
-  ;[[8, ey + 3], [9, ey + 3]].forEach(([x, y]) => (body[y][x] = "k"))
-  const g = outline(body)
-  const full = [...g, ...blank(W, H - g.length)]
-  // legs
-  const legs = frame === 0 ? [[6, 15], [6, 16], [11, 15], [11, 16], [12, 16]] : [[5, 15], [5, 16], [12, 15], [12, 16], [13, 16]]
-  legs.forEach(([x, y]) => (full[y][x] = "k"))
-  if (frame === 0) full[16][5] = "k"; else full[16][4] = "k"
-  return full
-}
-
-/** A lemon slice (half disc, cut face up): outline, rind, flesh and clean 45° segments. */
-export function slice(): Grid {
-  const W = 17, H = 10, cx = 8, cy = 1, R = 7.4
+/**
+ * The Lemon mark: a half slice, cut face up, with three segments.
+ * `lit` (0-3) lights segments from the left, which doubles as the reasoning-effort meter.
+ */
+export function sliceGrid(lit = 3, size: "s" | "l" = "s"): Grid {
+  const R = size === "s" ? 7.4 : 15.4
+  const W = Math.ceil(R * 2) + 3, H = Math.ceil(R) + 3
+  const cx = (W - 1) / 2, cy = 1
   const g = blank(W, H)
+  const rind = size === "s" ? 1.3 : 2.2, pith = size === "s" ? 2.3 : 3.6
   for (let y = cy; y < H; y++)
     for (let x = 0; x < W; x++) {
-      const d = Math.hypot(x - cx, y - cy)
-      if (d <= R) g[y][x] = d > R - 1.3 ? "O" : d > R - 2.3 ? "y" : "c"
+      const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy)
+      if (d > R) continue
+      if (d > R - rind) { g[y][x] = "O"; continue }
+      if (d > R - pith) { g[y][x] = "w"; continue }
+      // which of the three wedges (left to right) this pixel sits in
+      const a = Math.atan2(dy, -dx) // 0 at the left edge, PI at the right
+      const seg = Math.min(2, Math.floor(a / (Math.PI / 3)))
+      const wall = [Math.PI / 3, (2 * Math.PI) / 3].some((t) => Math.abs(Math.sin(a - t)) * d < (size === "s" ? 0.55 : 0.75))
+      if (wall || (y === cy && size === "l")) { g[y][x] = "w"; continue }
+      const shade = d > (R - pith) * 0.72
+      g[y][x] = seg < lit ? (shade ? "D" : "L") : shade ? "U" : "u"
     }
-  for (let i = 0; i < 5; i++) {
-    g[cy + i][cx] = "y"
-    if (i > 0) { g[cy + i][cx - i] = "y"; g[cy + i][cx + i] = "y" }
-  }
-  for (let x = 0; x < W; x++) if (g[cy][x] === "c") g[cy][x] = "y"
   return outline(g)
 }
 
-/** A big plain lemon (no face) for the sky. */
-export function bigLemon(): Grid {
-  const g = lemonBody(34, 26, 0)
-  return outline(g)
+/* tiny 9x9 icons */
+const ICONS: Record<string, string[]> = {
+  chat: [
+    ".kkkkkkk.",
+    "kpppppppk",
+    "kpkkpkkpk",
+    "kpppppppk",
+    "kpkkkkppk",
+    "kpppppppk",
+    ".kkpkkkk.",
+    "..kpk....",
+    "...k.....",
+  ],
+  code: [
+    ".........",
+    "..k...k..",
+    ".k....k..",
+    "k....k..k",
+    "k....k..k",
+    ".k..k..k.",
+    "..k.k.k..",
+    ".........",
+    ".........",
+  ],
+  tool: [
+    "kkkkkkkkk",
+    "kpkpkpkpk",
+    "kkkkkkkkk",
+    "kpppppppk",
+    "kpLLLLLpk",
+    "kpppppppk",
+    "kpkpkpkpk",
+    "kpkpkpkpk",
+    "kkkkkkkkk",
+  ],
+  think: [
+    "..kkkkk..",
+    ".kLLLLLk.",
+    "kLLwLLLLk",
+    "kLwLLLLDk",
+    "kLLLLLLDk",
+    ".kLLLLDk.",
+    "..kDDDk..",
+    "..kkkkk..",
+    "...kkk...",
+  ],
+  leaf: [
+    "......kk.",
+    "....kkGk.",
+    "...kGGgk.",
+    "..kGGggk.",
+    ".kGGggk..",
+    ".kGggk...",
+    ".kgkk....",
+    "k.k......",
+    "k........",
+  ],
 }
+
+export const icon = (name: keyof typeof ICONS): Grid => ICONS[name].map((r) => r.split(""))
 
 export function Sprite({ grid, scale = 4, className, title }: { grid: Grid; scale?: number; className?: string; title?: string }) {
   const h = grid.length, w = grid[0].length
@@ -111,18 +131,28 @@ export function Sprite({ grid, scale = 4, className, title }: { grid: Grid; scal
     }
   })
   return (
-    <svg className={cn("sprite", className)} viewBox={`0 0 ${w} ${h}`} width={w * scale} height={h * scale} shapeRendering="crispEdges" role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+    <svg className={cn("sprite", className)} viewBox={`0 0 ${w} ${h}`} width={w * scale} height={h * scale} shapeRendering="crispEdges"
+         role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
       {rects}
     </svg>
   )
 }
 
-/** Two frames swapped on a stepped timer: a walking mascot. */
-export function Walker({ scale = 4, face = "happy" as "happy" | "think", className }: { scale?: number; face?: "happy" | "think"; className?: string }) {
+/** A field of square tiles in shades of one hue, like a mosaic of pixels. Deterministic, so it never flickers. */
+export function Tiles({ shades, cols = 16, rows = 10, seed = 1, className, children }: {
+  shades: string[]; cols?: number; rows?: number; seed?: number; className?: string; children?: React.ReactNode
+}) {
+  let s = seed * 9301 + 49297
+  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280)
   return (
-    <span className={cn("walk-frames relative inline-block", className)}>
-      <Sprite grid={mascot(0, face)} scale={scale} className="frame-a" />
-      <Sprite grid={mascot(1, face)} scale={scale} className="frame-b absolute inset-0" />
-    </span>
+    <div className={cn("relative overflow-hidden", className)}>
+      <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }} aria-hidden>
+        {Array.from({ length: cols * rows }, (_, i) => {
+          const r = rnd()
+          return <span key={i} style={{ background: shades[r < 0.55 ? 0 : r < 0.8 ? 1 : r < 0.94 ? 2 : 3] ?? shades[0] }} />
+        })}
+      </div>
+      <div className="relative">{children}</div>
+    </div>
   )
 }

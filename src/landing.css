@@ -1,69 +1,20 @@
-/* Landing page scenery: a stepped dawn sky, drifting clouds, hills, grass and walking lemons. */
+/* Landing page: frame rules, marquee, and the slice hero. */
 
-.world {
-  position: relative; overflow: hidden; min-height: 680px;
-  background: linear-gradient(#0c1022 0 13%, #121a34 13% 25%, #182747 25% 36%, #1f3a5a 36% 46%,
-                              #2b5468 46% 55%, #3f7470 55% 63%, #6a9a72 63% 70%, #b2c46c 70% 77%, #f2df62 77% 100%);
-}
-.world::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
-  background-image: radial-gradient(#fff 1px, transparent 1.5px), radial-gradient(#fff 1px, transparent 1.5px);
-  background-size: 52px 52px, 88px 88px; background-position: 7px 9px, 31px 40px;
-  -webkit-mask-image: linear-gradient(#000, transparent 45%); mask-image: linear-gradient(#000, transparent 45%);
-}
-.world .twinkle { position: absolute; width: 4px; height: 4px; background: #fff; animation: blink 1.6s steps(1) infinite; }
+/* the page sits inside a ruled frame, like a printed label */
+.frame { max-width: 1280px; margin: 0 auto; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
 
-.world .sun { position: absolute; left: calc(50% - 150px); bottom: 150px; animation: bob 4s steps(4) infinite; }
-@media (max-width: 1023px) { .world .sun { left: auto; right: -40px; bottom: 120px; opacity: .9; } }
-@keyframes bob { 50% { transform: translateY(-8px) } }
+.marquee { overflow: hidden; white-space: nowrap; }
+.marquee > div { display: inline-flex; gap: 40px; padding-right: 40px; animation: marquee 38s linear infinite; }
+@keyframes marquee { to { transform: translateX(-50%) } }
 
-.cloud {
-  position: absolute; left: 0; width: 48px; height: 24px; background: #fff; opacity: .92;
-  box-shadow: 24px -12px 0 0 #fff, 48px -12px 0 0 #fff, 72px 0 0 0 #fff, 12px 12px 0 0 #dfe6f2, 60px 12px 0 0 #dfe6f2;
-  animation: drift linear infinite;
-}
-@keyframes drift { from { transform: translateX(-200px) } to { transform: translateX(calc(100vw + 200px)) } }
+.slice-stage .sprite { transition: filter .2s; filter: drop-shadow(8px 8px 0 rgba(21, 19, 14, .12)); }
 
-.hills {
-  position: absolute; left: 0; right: 0; bottom: 92px; height: 120px; background: #24453a;
-  clip-path: polygon(0 62%, 7% 62%, 7% 46%, 15% 46%, 15% 34%, 23% 34%, 23% 52%, 33% 52%, 33% 30%, 41% 30%, 41% 18%, 49% 18%, 49% 40%,
-                     59% 40%, 59% 56%, 69% 56%, 69% 36%, 79% 36%, 79% 26%, 87% 26%, 87% 48%, 100% 48%, 100% 100%, 0 100%);
-}
-.hills.back { bottom: 120px; height: 150px; background: #3d6a52; opacity: .85;
-  clip-path: polygon(0 70%, 10% 70%, 10% 40%, 20% 40%, 20% 55%, 30% 55%, 30% 25%, 38% 25%, 38% 45%, 52% 45%, 52% 20%, 62% 20%, 62% 50%,
-                     74% 50%, 74% 30%, 84% 30%, 84% 60%, 92% 60%, 92% 42%, 100% 42%, 100% 100%, 0 100%); }
+/* little float for sprite accents */
+.float { animation: float 3.2s steps(4) infinite; }
+@keyframes float { 50% { transform: translateY(-6px) } }
 
-.ground { position: absolute; left: 0; right: 0; bottom: 0; height: 96px; background: linear-gradient(#78d65a 0 8px, #3f9e3e 8px 16px, #5b3f26 16px 100%); }
-.ground::after {
-  content: ""; position: absolute; inset: 16px 0 0; opacity: .55;
-  background-image: linear-gradient(90deg, #44301c 8px, transparent 8px), linear-gradient(90deg, #6e4d2e 8px, transparent 8px);
-  background-size: 56px 16px, 40px 24px; background-position: 0 6px, 20px 30px; background-repeat: repeat;
-}
-
-/* walkers: two sprite frames swapped on a stepped timer, then the whole lemon strolls across */
-.walk-frames .frame-b { visibility: hidden; }
-.walk-frames .frame-a { animation: frameA .5s steps(1) infinite; }
-.walk-frames .frame-b { animation: frameB .5s steps(1) infinite; }
-@keyframes frameA { 50% { visibility: hidden } }
-@keyframes frameB { 0% { visibility: hidden } 50% { visibility: visible } }
-.stroll { position: absolute; bottom: 88px; animation: stroll linear infinite; }
-.stroll.rev { animation-direction: reverse; }
-.stroll.rev .walk-frames { transform: scaleX(-1); }
-@keyframes stroll { from { transform: translateX(-120px) } to { transform: translateX(calc(100vw + 120px)) } }
-.idle { position: absolute; bottom: 88px; animation: bob 1.2s steps(2) infinite; }
-
-/* striped divider under the hero: lemon rind */
-.rind { height: 52px; background: #b8901c; box-shadow: inset 0 4px 0 0 #8a6a10, inset 0 -4px 0 0 #2a2925;
-        background-image: linear-gradient(90deg, #d9ad22 0 14px, transparent 14px 40px, #a87d10 40px 46px, transparent 46px 72px, #e8c43a 72px 80px, transparent 80px);
-        background-size: 112px 100%; }
-
-/* the tilted "live" panel */
-.screen { background: #0a0a0c; transform: rotate(1.6deg); --c: #2a2925;
-          box-shadow: 0 -4px 0 0 #2a2925, 0 4px 0 0 #2a2925, -4px 0 0 0 #2a2925, 4px 0 0 0 #2a2925, 12px 14px 0 0 rgba(0,0,0,.45); }
-.screen .label { position: absolute; top: -14px; left: 22px; transform: rotate(-3deg); }
-.bar-cell { min-width: 6px; height: 8px; background: #23211d; }
-.bar-cell.on { background: var(--leaf); }
-
-/* header strip art on cards */
-.strip-art { height: 64px; background-repeat: no-repeat; }
-.strip-lemons { background: linear-gradient(90deg, #0e0d0c 30%, transparent), repeating-linear-gradient(90deg, transparent 0 20px, rgba(252,227,90,.0) 20px 24px), #1d1a0c; }
+/* effort segmented control */
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); box-shadow: inset 0 0 0 1px var(--ink); }
+.seg button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; font-size: 14px; }
+.seg button + button { box-shadow: inset 1px 0 0 0 var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }

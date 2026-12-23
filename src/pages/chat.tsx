@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ArrowUp, Check, ChevronDown, ChevronRight, Copy, Menu, PanelLeft, RotateCcw, Square, SquarePen, Trash2 } from "lucide-react"
 
-import { Logo } from "@/components/brand"
+import { EffortMark, Logo } from "@/components/brand"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
@@ -93,7 +93,7 @@ function Message({ m, last, busy, onRetry }: { m: Msg; last: boolean; busy: bool
   if (m.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="notch m-1 max-w-[75%] bg-secondary px-4 py-2.5 text-[16px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{m.content}</div>
+        <div className="max-w-[75%] bg-secondary px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{m.content}</div>
       </div>
     )
   }
@@ -115,9 +115,9 @@ function Message({ m, last, busy, onRetry }: { m: Msg; last: boolean; busy: bool
       {m.error ? (
         <p className="text-[15px] text-muted-foreground">{m.error}</p>
       ) : m.content ? (
-        <div className="prose-lemon text-[16px] leading-7 [overflow-wrap:anywhere]" dangerouslySetInnerHTML={{ __html: markdown(m.content) }} />
+        <div className="prose-lemon text-[15px] leading-7 [overflow-wrap:anywhere]" dangerouslySetInnerHTML={{ __html: markdown(m.content) }} />
       ) : !m.think ? (
-        <span className="blink inline-block h-4 w-2.5 bg-lemon" aria-label="Lemon is replying" />
+        <span className="blink inline-block h-4 w-2.5 bg-ink" aria-label="Lemon is replying" />
       ) : null}
       {!pending && !(last && busy) && (
         <div className={cn("mt-1 -ml-2 flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100 focus-within:opacity-100", last && "opacity-100")}>
@@ -142,7 +142,8 @@ function ModelPicker({ models, model, setModel, effort, setEffort }: {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[14px] hover:bg-accent data-[state=open]:bg-accent">
-          <span>{info.name}</span>
+          <EffortMark level={effort} scale={1} />
+          <span className="font-medium">{info.name}</span>
           <span className="text-muted-foreground">{eff.name}</span>
           <ChevronDown className="size-3.5 text-muted-foreground" />
         </button>
@@ -159,12 +160,13 @@ function ModelPicker({ models, model, setModel, effort, setEffort }: {
         <DropdownMenuSub>
           <DropdownMenuSubTrigger className="rounded-lg px-2 py-1.5 text-[14px]">
             <span className="flex-1">Reasoning effort</span>
-            <span className="text-muted-foreground">{eff.name}</span>
+            <span className="flex items-center gap-2 text-muted-foreground"><EffortMark level={effort} scale={1} />{eff.name}</span>
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent sideOffset={6} className="w-56 rounded-xl p-1">
             <DropdownMenuRadioGroup value={effort} onValueChange={(v) => setEffort(v as Effort)}>
               {EFFORTS.map((e) => (
                 <DropdownMenuRadioItem key={e.id} value={e.id} className="rounded-lg py-1.5 text-[14px]">
+                  <EffortMark level={e.id} scale={1} className="mr-1" />
                   <span className="flex flex-col">
                     <span>{e.name}</span>
                     <span className="text-[12px] text-muted-foreground">{e.blurb}</span>
@@ -204,6 +206,23 @@ export default function ChatPage() {
     const id = setInterval(tick, 30000)
     return () => clearInterval(id)
   }, [])
+
+  // Arriving from the landing page's ask box: chat.html?effort=high&q=...
+  const fromLanding = useRef(false)
+  useEffect(() => {
+    if (fromLanding.current) return
+    fromLanding.current = true
+    const p = new URLSearchParams(location.search)
+    const e = p.get("effort")
+    if (e === "low" || e === "medium" || e === "high") setEffort(e)
+    const q = p.get("q")
+    if (p.has("q") || p.has("effort")) history.replaceState(null, "", location.pathname)
+    if (q) setPending(q)
+  }, [])
+  const [pending, setPending] = useState<string | null>(null)
+  useEffect(() => {
+    if (pending) { setPending(null); send(pending) }
+  }, [pending]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const stick = useRef(true)
   const toBottom = useCallback(() => {
@@ -293,14 +312,14 @@ export default function ChatPage() {
 
   const composer = (
     <form className="w-full" onSubmit={(e) => { e.preventDefault(); if (busy) busy.abort(); else send(input) }}>
-      <div className="notch m-1 bg-panel p-2 transition-colors focus-within:[--c:var(--lemon)]">
+      <div className="bg-panel p-2 shadow-[0_0_0_1px_var(--ink),5px_5px_0_0_var(--ink)]">
         <label htmlFor="msg" className="sr-only">Message Lemon</label>
         <Textarea id="msg" ref={ta} rows={1} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask anything" autoFocus
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(input) } }}
-          className="max-h-56 min-h-10 resize-none border-0 bg-transparent px-3 pt-2 text-[17px] shadow-none placeholder:text-dim focus-visible:ring-0 dark:bg-transparent" />
+          className="max-h-56 min-h-10 resize-none border-0 bg-transparent px-3 pt-2 text-[15px] shadow-none placeholder:text-dim focus-visible:ring-0 focus-visible:outline-none" />
         <div className="flex items-center gap-2 pt-1">
           <ModelPicker models={models} model={model} setModel={setModel} effort={effort} setEffort={setEffort} />
-          <Button type="submit" size="icon" className="ml-auto mr-1 size-9 bg-lemon text-black shadow-[inset_0_-4px_0_0_rgba(0,0,0,.28)] hover:bg-lemon hover:brightness-110 disabled:bg-[#2a2925] disabled:text-dim disabled:shadow-none disabled:opacity-100"
+          <Button type="submit" size="icon" className="ml-auto mr-1 size-9 bg-lemon text-ink shadow-[inset_0_-3px_0_0_var(--lemon-deep),0_0_0_1px_var(--ink)] hover:bg-[#ffdc5c] disabled:bg-secondary disabled:text-dim disabled:shadow-[0_0_0_1px_var(--line)] disabled:opacity-100"
             disabled={!busy && !input.trim()} aria-label={busy ? "Stop" : "Send"}>
             {busy ? <Square className="size-3.5 fill-current" /> : <ArrowUp className="size-[18px]" />}
           </Button>
@@ -324,7 +343,8 @@ export default function ChatPage() {
           </SheetContent>
         </Sheet>
 
-        <main className="flex min-w-0 flex-1 flex-col">
+        <main className="relative isolate flex min-w-0 flex-1 flex-col overflow-hidden">
+          <div aria-hidden className={cn("chat-glow", !empty && "chat-glow--gone")}><span /><span /><span /></div>
           <header className="flex h-14 shrink-0 items-center gap-1 px-2">
             <Button variant="ghost" size="icon" className="rounded-lg text-muted-foreground md:hidden" aria-label="Show chats" onClick={() => setSheet(true)}><Menu /></Button>
             {!side && (
@@ -340,7 +360,7 @@ export default function ChatPage() {
 
           {empty ? (
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4 pb-[12vh]">
-              <h1 className="mb-8 text-center text-[36px] leading-none sm:text-[48px]">What can I <span className="text-lemon">help</span> with?</h1>
+              <h1 className="mb-8 text-center text-[34px] leading-none font-semibold tracking-[-0.04em] sm:text-[44px]">What can I <span className="bg-lemon px-1.5 [box-shadow:inset_0_-4px_0_0_var(--lemon-deep)]">help</span> with?</h1>
               <div className="w-full max-w-[740px]">{composer}</div>
             </div>
           ) : (
@@ -359,7 +379,7 @@ export default function ChatPage() {
               </div>
               <div className="mx-auto w-full max-w-[772px] px-4">
                 {composer}
-                <p className="py-2.5 text-center text-[13px] tracking-[1px] text-dim">Lemon can make mistakes. Check important info.</p>
+                <p className="py-2.5 text-center text-[12px] text-dim">Lemon can make mistakes. Check important info.</p>
               </div>
             </>
           )}

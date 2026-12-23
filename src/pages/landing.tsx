@@ -1,98 +1,112 @@
 import { useEffect, useState } from "react"
-import { Menu } from "lucide-react"
+import { ArrowRight, ArrowUp, Menu } from "lucide-react"
 
 import "@/landing.css"
-import { Logo, Mark } from "@/components/brand"
-import { Sprite, Walker, bigLemon, mascot } from "@/components/pixel"
+import { EffortMark, Logo, Mark } from "@/components/brand"
+import { Sprite, Tiles, icon, sliceGrid } from "@/components/pixel"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 
-const BIG_LEMON = bigLemon()
-const THINKER = mascot(0, "think")
+type Effort = "low" | "medium" | "high"
+const LEVELS: Effort[] = ["low", "medium", "high"]
+const BIG = [sliceGrid(0, "l"), sliceGrid(1, "l"), sliceGrid(2, "l"), sliceGrid(3, "l")]
 
-const NAV = [["The model", "#model"], ["Reasoning", "#reasoning"], ["Skills", "#skills"], ["How it works", "#how"]]
+const NAV = [["Effort", "#effort"], ["Skills", "#skills"], ["Facts", "#facts"]]
 
-/* ---------- hero: an example conversation that plays on a loop (clearly labelled as an example) ---------- */
+/* ---------- header ---------- */
 
-const SCRIPT = [
-  { k: "ask", t: "what's 17.5% of 2,340, and is that over 400?" },
-  { k: "think", t: "17.5% means 0.175 × 2340. use the calculator to be exact." },
-  { k: "tool", t: "calculator(2340 * 0.175) → 409.5" },
-  { k: "say", t: "17.5% of 2,340 is 409.5, so yes: it's over 400, by 9.5." },
-] as const
-
-function Screen() {
-  const [step, setStep] = useState(0)
-  const [chars, setChars] = useState(0)
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setStep(SCRIPT.length); return }
-    const line = SCRIPT[step]
-    if (!line) { const t = setTimeout(() => { setStep(0); setChars(0) }, 3800); return () => clearTimeout(t) }
-    if (chars < line.t.length) { const t = setTimeout(() => setChars((c) => c + 1), line.k === "ask" ? 38 : 22); return () => clearTimeout(t) }
-    const t = setTimeout(() => { setStep((s) => s + 1); setChars(0) }, 700)
-    return () => clearTimeout(t)
-  }, [step, chars])
-
-  const shown = (i: number) => (i < step ? SCRIPT[i].t : i === step ? SCRIPT[i].t.slice(0, chars) : "")
-  const thinking = step === 1
-  const filled = step === 0 ? 0 : step === 1 ? Math.round((chars / SCRIPT[1].t.length) * 12) : 20
+function Header() {
+  const [open, setOpen] = useState(false)
   return (
-    <div className="screen relative w-full max-w-[500px] p-6 pt-7">
-      <span className="label chip" style={{ ["--c" as string]: "var(--rose)" }}>Example · Lemon 1</span>
-      <div className="min-h-[300px] text-[15px] leading-relaxed">
-        <p className="text-leaf">&gt; {shown(0)}{step === 0 && <span className="blink">_</span>}</p>
-        {step >= 1 && (
-          <div className="mt-4 text-dim">
-            <div className="flex items-center gap-2 text-[13px] tracking-[1px]">
-              <Sprite grid={THINKER} scale={2} />
-              {thinking ? <span className="blink">THINKING...</span> : <span>THOUGHT FOR 2S</span>}
-            </div>
-            <p className="mt-2 border-l-4 border-line pl-3 text-[14px]">{shown(1)}</p>
-          </div>
-        )}
-        {step >= 2 && <p className="mt-4 font-mono text-[13px] text-sky">{shown(2)}</p>}
-        {step >= 3 && <p className="mt-4 text-[17px] text-white">{shown(3)}{step === 3 && <span className="blink">_</span>}</p>}
+    <header className="sticky top-0 z-30 border-b border-ink bg-background/95 backdrop-blur">
+      <div className="frame flex h-16 items-center gap-8 px-6">
+        <Logo />
+        <nav aria-label="Sections" className="hidden items-center gap-7 text-[15px] md:flex">
+          {NAV.map(([l, h]) => <a key={h} href={h} className="text-dim no-underline hover:text-ink">{l}</a>)}
+        </nav>
+        <span className="cap ml-auto hidden lg:inline">Lemon 1 · available now</span>
+        <a href="chat.html" className="btn-ink ml-auto !h-10 no-underline lg:ml-0">Open chat <ArrowRight className="size-4" /></a>
+        <button type="button" className="grid size-10 place-items-center md:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu className="size-5" /></button>
       </div>
-      <div className="mt-5 flex gap-1">{Array.from({ length: 20 }, (_, i) => <span key={i} className={cn("bar-cell flex-1", i < filled && "on")} />)}</div>
-      <div className="mt-2 flex justify-between text-[12px] tracking-[1px] text-dim">
-        <span>effort: medium</span>
-        <span>{step >= SCRIPT.length ? "done" : thinking ? "reasoning..." : "answering..."}</span>
-      </div>
-    </div>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="right" className="w-72 bg-background p-6">
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+          <nav className="mt-8 grid text-[20px]">
+            {NAV.map(([l, h]) => <a key={h} href={h} onClick={() => setOpen(false)} className="border-b border-line py-3 no-underline">{l}</a>)}
+          </nav>
+        </SheetContent>
+      </Sheet>
+    </header>
   )
 }
 
-function Hero() {
-  return (
-    <section className="world">
-      {[[12, 18], [28, 9], [47, 22], [63, 12], [82, 20], [91, 7]].map(([l, t], i) => (
-        <span key={i} className="twinkle" style={{ left: `${l}%`, top: `${t}%`, animationDelay: `${i * 0.37}s` }} />
-      ))}
-      <span className="cloud" style={{ top: 70, animationDuration: "70s", animationDelay: "-20s" }} />
-      <span className="cloud" style={{ top: 150, animationDuration: "95s", animationDelay: "-60s", opacity: 0.7, scale: "0.7" }} />
-      <Sprite grid={BIG_LEMON} scale={5} className="sun" />
-      <div className="hills back" />
-      <div className="hills" />
-      <div className="ground" />
-      <span className="stroll" style={{ animationDuration: "38s", animationDelay: "-6s" }}><Walker scale={4} /></span>
-      <span className="stroll rev" style={{ animationDuration: "52s", animationDelay: "-30s" }}><Walker scale={3} /></span>
-      <span className="idle" style={{ left: "6%" }}><Sprite grid={THINKER} scale={4} /></span>
+/* ---------- hero: ask box + the slice, whose lit segments follow the chosen effort ---------- */
 
-      <div className="relative mx-auto grid max-w-[1160px] grid-cols-[minmax(0,1fr)] items-center gap-14 px-6 pt-16 pb-[220px] lg:grid-cols-[1.05fr_1fr] lg:pt-20">
-        <div>
-          <h1 className="text-[64px] leading-[0.95] [text-shadow:4px_4px_0_#000] sm:text-[88px] lg:text-[100px]">
-            Lemon 1<br />thinks<br /><span className="text-lemon">first.</span>
-          </h1>
-          <p className="mt-7 max-w-[470px] text-[18px] leading-[1.55] [text-shadow:2px_2px_0_#000]">
-            Ask in plain words. <span className="text-lemon">Lemon 1</span> answers right away or thinks it through first, and you choose how hard.
-            It writes code and reaches for tools when guessing won't do.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <a href="chat.html" className="btn-px">Start chatting</a>
-            <a href="#reasoning" className="btn-px ghost">How it thinks</a>
+const EFFORT_COPY: Record<Effort, string> = { low: "no thinking", medium: "a little thinking", high: "deep thinking" }
+
+function Hero() {
+  const [effort, setEffort] = useState<Effort>("medium")
+  const [lit, setLit] = useState(2)
+  const [q, setQ] = useState("")
+  const target = LEVELS.indexOf(effort) + 1
+  // segments fill one at a time, like squeezing
+  useEffect(() => {
+    if (lit === target) return
+    const t = setTimeout(() => setLit((l) => l + (l < target ? 1 : -1)), 140)
+    return () => clearTimeout(t)
+  }, [lit, target])
+
+  const go = (e: React.FormEvent) => {
+    e.preventDefault()
+    const p = new URLSearchParams({ effort })
+    if (q.trim()) p.set("q", q.trim())
+    location.href = `chat.html?${p}`
+  }
+
+  return (
+    <section className="frame grid border-b border-ink lg:grid-cols-[7fr_5fr]">
+      <div className="px-6 pt-16 pb-14 md:px-12 md:pt-24 lg:border-r lg:border-line">
+        <p className="cap">Lemon 1 · a reasoning model by Yixuan</p>
+        <h1 className="mt-6 text-[52px] leading-[0.98] font-semibold tracking-[-0.05em] text-balance sm:text-[72px] xl:text-[88px]">
+          Squeeze out a <span className="relative inline-block bg-lemon px-2 [box-shadow:inset_0_-6px_0_0_var(--lemon-deep)]">better</span> answer.
+        </h1>
+        <p className="mt-7 max-w-[520px] text-[19px] leading-[1.5] text-dim">
+          Lemon 1 chats, writes code and calls tools. Choose how hard it thinks before it answers: a quick reply, or the whole problem worked through.
+        </p>
+
+        <form onSubmit={go} className="mt-10 max-w-[560px] bg-panel shadow-[0_0_0_1px_var(--ink),6px_6px_0_0_var(--ink)]">
+          <label htmlFor="ask" className="sr-only">Ask Lemon</label>
+          <div className="flex items-center gap-2 p-2 pl-4">
+            <input id="ask" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask Lemon anything…" className="h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-dim" />
+            <button type="submit" aria-label="Ask" className="grid size-11 shrink-0 place-items-center bg-lemon shadow-[inset_0_-3px_0_0_var(--lemon-deep),0_0_0_1px_var(--ink)] hover:bg-[#ffdc5c]"><ArrowUp className="size-5" /></button>
           </div>
+          <div className="seg mx-2 mb-2" role="group" aria-label="Reasoning effort">
+            {LEVELS.map((l) => (
+              <button key={l} type="button" aria-pressed={effort === l} onClick={() => setEffort(l)} className="capitalize">
+                <EffortMark level={l} scale={1} /> {l}
+              </button>
+            ))}
+          </div>
+        </form>
+        <p className="cap mt-4">Opens Lemon chat with your question and effort</p>
+      </div>
+
+      <div className="slice-stage relative flex flex-col justify-between overflow-hidden border-t border-line bg-[linear-gradient(var(--line)_1px,transparent_1px),linear-gradient(90deg,var(--line)_1px,transparent_1px)] bg-[size:32px_32px] px-6 py-10 md:px-10 lg:border-t-0">
+        <div className="flex items-start justify-between">
+          <span className="cap bg-background px-1">Effort meter</span>
+          <span className="cap bg-background px-1">{lit}/3 segments</span>
         </div>
-        <Screen />
+        <div className="my-10 grid place-items-center">
+          <Sprite grid={BIG[lit]} scale={11} className="h-auto w-full max-w-[400px]" title={`Lemon slice, ${lit} of 3 segments lit`} />
+        </div>
+        <div className="grid grid-cols-3 border border-ink bg-panel">
+          {LEVELS.map((l, i) => (
+            <button key={l} type="button" onClick={() => setEffort(l)} className={cn("px-3 py-3 text-left", i > 0 && "border-l border-ink", effort === l && "bg-lemon")}>
+              <span className="block text-[15px] font-medium capitalize">{l}</span>
+              <span className="cap block !text-[10.5px] !text-ink/60">{EFFORT_COPY[l]}</span>
+            </button>
+          ))}
+        </div>
       </div>
     </section>
   )
@@ -100,198 +114,197 @@ function Hero() {
 
 /* ---------- sections ---------- */
 
-const STATS = [
-  ["REASONING", "on", true],
-  ["MODEL", "Lemon 1"],
-  ["EFFORT", "low · med · high"],
-  ["TOOLS", "4 built in"],
-  ["INPUT", "text"],
-  ["MADE BY", "Yixuan"],
-] as const
+const TICKER = ["Chat", "Code", "Tool use", "Reasoning effort", "Calculator", "Search", "Weather", "Time", "Long answers", "Follow-ups"]
 
 const EFFORTS = [
-  { name: "Low", c: "var(--leaf)", bars: 4, text: "Answers right away. For chat and quick questions." },
-  { name: "Medium", c: "var(--lemon)", bars: 10, text: "Thinks briefly, then answers. The default." },
-  { name: "High", c: "var(--tang)", bars: 20, text: "Thinks it all the way through and checks its work." },
+  { l: "low" as Effort, name: "Low", meta: "Thinks: none", text: "Replies straight away. Best for conversation, quick facts and small rewrites." },
+  { l: "medium" as Effort, name: "Medium", meta: "Thinks: briefly", text: "A short think, then the answer. The default, and right for most questions." },
+  { l: "high" as Effort, name: "High", meta: "Thinks: deeply", text: "Works the problem through and checks itself. For math, logic and tricky code." },
 ]
 
-const SKILLS = [
-  { name: "chat", c: "var(--lemon)", text: "Plain-language answers, writing help, explanations that don't waffle.", chip: "core" },
-  { name: "code", c: "var(--sky)", text: "Python, JavaScript and friends, in code blocks you can copy straight out.", chip: "core" },
-  { name: "tools", c: "var(--leaf)", text: "Calculator, search, weather and the time, for answers it shouldn't guess.", chip: "core" },
-  { name: "think", c: "var(--tang)", text: "Step-by-step reasoning on math and logic, as long as you let it.", chip: "effort" },
-  { name: "remember", c: "var(--rose)", text: "Keeps the whole conversation in mind, so follow-ups just work.", chip: "chat" },
-  { name: "write long", c: "#c4b5fd", text: "Long answers when you need them: guides, plans, full functions.", chip: "chat" },
-]
+const ROWS = [
+  {
+    n: "01", tag: "Chat", ic: "chat", title: "Talks like a person, not a pamphlet.",
+    text: "Plain answers, real explanations and writing help. It keeps the whole conversation in mind, so follow-ups just work.",
+    shades: ["#ffe27a", "#ffd43b", "#ffeaa0", "#f2b705"], seed: 3,
+    card: (
+      <div className="grid gap-3 text-[14px]">
+        <div className="ml-auto max-w-[80%] bg-secondary px-3 py-2">Explain recursion like I'm five</div>
+        <div className="max-w-[90%] bg-panel px-3 py-2 shadow-[0_0_0_1px_var(--line)]">It's when something is made of a smaller copy of itself, like a doll that holds a smaller doll, until the tiniest one, where you stop.</div>
+      </div>
+    ),
+  },
+  {
+    n: "02", tag: "Code", ic: "code", title: "Writes code you can paste straight in.",
+    text: "Python, JavaScript and more, in clean code blocks with a copy button. Ask it to explain or fix what it wrote.",
+    shades: ["#cfe6d3", "#b6d9bd", "#e1f0e3", "#4fa36e"], seed: 7,
+    card: (
+      <pre className="overflow-x-auto bg-ink p-4 font-mono text-[12.5px] leading-relaxed text-[#f1ecdc] shadow-[inset_3px_0_0_0_var(--lemon)]">{`def debounce(fn, wait):
+    timer = None
+    def run(*args):
+        nonlocal timer
+        if timer: timer.cancel()
+        timer = Timer(wait, fn, args)
+        timer.start()
+    return run`}</pre>
+    ),
+  },
+  {
+    n: "03", tag: "Tools", ic: "tool", title: "Looks it up instead of making it up.",
+    text: "For exact math and live facts, Lemon calls a tool and uses the result: a calculator, search, weather and the time.",
+    shades: ["#e3ded0", "#d4cdb9", "#ece8dc", "#a39b85"], seed: 11,
+    card: (
+      <div className="grid gap-2 text-[14px]">
+        <div className="cap !text-ink/70">tool call</div>
+        <div className="bg-ink px-3 py-2 font-mono text-[12.5px] text-lemon">calculator("2340 * 0.175")</div>
+        <div className="bg-panel px-3 py-2 font-mono text-[12.5px] shadow-[0_0_0_1px_var(--line)]">→ 409.5</div>
+        <div className="pt-1">17.5% of 2,340 is <b className="font-semibold">409.5</b>.</div>
+      </div>
+    ),
+  },
+] as const
 
-const STEPS = [
-  { n: "01", c: "var(--lemon)", title: "You ask", text: "Type it the way you'd say it. Pick an effort, or leave it on medium." },
-  { n: "02", c: "var(--tang)", title: "Lemon thinks", text: "On medium and high it reasons first. You can open its thinking and read along." },
-  { n: "03", c: "var(--leaf)", title: "Tools if needed", text: "Exact math or live facts? It calls a tool and uses the result." },
-  { n: "04", c: "var(--sky)", title: "It answers", text: "A clear reply, with code you can copy. Ask a follow-up any time." },
+const FACTS: [string, string, boolean?][] = [
+  ["Reasoning effort", "Low · Medium · High"],
+  ["Thinking you can read", "Yes"],
+  ["Tool use", "Yes"],
+  ["Calculator", "Included", true],
+  ["Search", "Included", true],
+  ["Weather", "Included", true],
+  ["Time", "Included", true],
+  ["Input", "Text"],
+  ["Output", "Text"],
 ]
-
-function Header() {
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <nav className="sticky top-0 z-30 bg-black shadow-[0_4px_0_0_var(--line)]">
-        <div className="mx-auto flex h-[60px] max-w-[1160px] items-center gap-6 px-6">
-          <Logo />
-          <div className="ml-auto hidden items-center gap-6 text-[15px] md:flex">
-            {NAV.map(([l, h]) => <a key={h} href={h} className="hop inline-block text-dim no-underline hover:text-white">{l}</a>)}
-            <a href="chat.html" className="btn-px small">Try Lemon</a>
-          </div>
-          <button type="button" className="ml-auto grid size-10 place-items-center md:hidden" aria-label="Open menu" onClick={() => setOpen(true)}><Menu className="size-5" /></button>
-        </div>
-      </nav>
-      <a href="chat.html" className="group relative z-20 block bg-lemon py-2.5 text-[14px] tracking-[1px] text-black no-underline">
-        <div className="mx-auto flex max-w-[1160px] flex-wrap items-center gap-3 px-6">
-          <b className="bg-black px-2 py-0.5 font-normal text-lemon">NEW</b>
-          <span>Lemon 1 is out, and it thinks before it talks</span>
-          <span className="ml-auto group-hover:underline">try reasoning effort →</span>
-        </div>
-      </a>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="w-72 border-l-4 border-line bg-black p-6">
-          <SheetTitle className="sr-only">Menu</SheetTitle>
-          <nav className="mt-8 grid gap-2 text-[20px]">
-            {NAV.map(([l, h]) => <a key={h} href={h} onClick={() => setOpen(false)} className="py-2 no-underline">{l}</a>)}
-            <a href="chat.html" className="btn-px mt-4 justify-center">Try Lemon</a>
-          </nav>
-        </SheetContent>
-      </Sheet>
-    </>
-  )
-}
 
 export default function Landing() {
   return (
-    <div className="min-h-dvh bg-black">
+    <div className="min-h-dvh">
       <Header />
       <main>
         <Hero />
-        <div className="rind" aria-hidden />
 
-        {/* stats */}
-        <div className="mx-auto grid max-w-[1160px] grid-cols-2 gap-x-6 gap-y-7 px-6 py-10 sm:grid-cols-3 lg:grid-cols-6">
-          {STATS.map(([k, v, bar]) => (
-            <div key={k}>
-              <div className="text-[12px] tracking-[2px] text-dim">{k}</div>
-              <div className="mt-2 flex items-center gap-2 text-[19px]">
-                {bar && <span className="flex gap-0.5">{Array.from({ length: 6 }, (_, i) => <span key={i} className="h-3.5 w-2 bg-leaf" />)}</span>}
-                {v}
-              </div>
-            </div>
-          ))}
+        {/* ticker */}
+        <div className="marquee border-b border-ink bg-ink py-3 text-paper" aria-hidden>
+          <div>{[...TICKER, ...TICKER].map((t, i) => <span key={i} className="cap inline-flex items-center gap-3 !text-paper"><Mark scale={1} /> {t}</span>)}</div>
         </div>
 
-        {/* the model */}
-        <section id="model" className="mx-auto max-w-[1160px] scroll-mt-20 px-6 py-24">
-          <span className="sticker">The model</span>
-          <h2 className="text-[40px] leading-none sm:text-[56px]">One model, three speeds.</h2>
-          <p className="mt-4 mb-12 max-w-[640px] text-[18px] leading-[1.5] text-[#b9b4a8]">
-            Lemon 1 handles chat, code and tools. Reasoning effort decides how long it thinks before it answers, from not at all to properly.
-          </p>
-          <div className="grid gap-8 lg:grid-cols-[1.25fr_1fr]">
-            <article className="notch m-1 bg-panel">
-              <div className="flex h-16 items-center justify-between bg-[linear-gradient(90deg,var(--panel)_35%,#2a2408)] px-6">
-                <span className="text-[30px]">Lemon 1</span>
-                <span className="flex items-end gap-2">
-                  <Sprite grid={mascot(0)} scale={2} /><Sprite grid={mascot(1, "think")} scale={2} /><Sprite grid={mascot(0)} scale={2} />
-                </span>
-              </div>
-              <div className="p-6">
-                <div className="flex items-center gap-3 text-[17px]">Chat · code · tools <span className="chip" style={{ ["--c" as string]: "var(--leaf)" }}>Released</span></div>
-                <div className="mt-6 grid place-items-center bg-black py-10">
-                  <div className="notch flex items-center gap-3 bg-panel px-5 py-3 text-[16px]">
-                    <span>Lemon 1</span><span className="text-dim">Medium</span><span className="text-dim">▾</span>
-                  </div>
-                  <p className="mt-4 text-[12px] tracking-[1px] text-dim">the model menu in Lemon chat</p>
-                </div>
-                <ul className="mt-6 grid gap-2.5 text-[15px] text-[#cfcabf]">
-                  {["Answers in plain language, without the waffle", "Writes and explains code you can paste straight in", "Calls tools for exact math and live facts", "Free to try in Lemon chat"].map((t) => (
-                    <li key={t} className="flex gap-3"><span className="mt-[7px] size-2 shrink-0 bg-lemon" />{t}</li>
-                  ))}
-                </ul>
-                <div className="mt-7 flex flex-wrap gap-3">
-                  <a href="chat.html" className="btn-px">Try it now</a>
-                  <a href="#how" className="btn-px ghost">How it works</a>
-                </div>
-              </div>
-            </article>
-
-            <article id="reasoning" className="notch m-1 scroll-mt-24 bg-panel" style={{ ["--c" as string]: "#3a3520" }}>
-              <div className="flex h-16 items-center bg-[linear-gradient(90deg,var(--panel)_35%,#2b1d08)] px-6 text-[30px]">Reasoning effort</div>
-              <div className="grid gap-5 p-6">
-                {EFFORTS.map((e) => (
-                  <div key={e.name}>
-                    <div className="flex items-center justify-between text-[18px]">
-                      <span style={{ color: e.c }}>{e.name}</span>
-                      <span className="text-[12px] tracking-[1px] text-dim">{e.bars === 4 ? "no thinking" : e.bars === 10 ? "a little thinking" : "lots of thinking"}</span>
-                    </div>
-                    <div className="mt-2 flex gap-1">
-                      {Array.from({ length: 20 }, (_, i) => <span key={i} className="h-3 flex-1" style={{ background: i < e.bars ? e.c : "#23211d" }} />)}
-                    </div>
-                    <p className="mt-2 text-[15px] text-[#b9b4a8]">{e.text}</p>
-                  </div>
-                ))}
-                <p className="border-t-4 border-dashed border-line pt-4 text-[14px] text-dim">Change it any time from the model menu. It applies to your next message.</p>
-              </div>
-            </article>
+        {/* effort */}
+        <section id="effort" className="frame scroll-mt-16 border-b border-ink">
+          <div className="grid gap-6 px-6 pt-20 pb-12 md:grid-cols-[5fr_7fr] md:px-12">
+            <div>
+              <p className="cap">Reasoning effort</p>
+              <h2 className="mt-4 text-[40px] leading-[1.02] font-semibold tracking-[-0.04em] md:text-[56px]">Three squeezes.</h2>
+            </div>
+            <p className="self-end text-[18px] leading-[1.55] text-dim md:max-w-[560px]">
+              Every message has an effort level. More effort means Lemon thinks longer before it answers. You can open its thinking and read along.
+            </p>
           </div>
-        </section>
-
-        {/* skills */}
-        <section id="skills" className="mx-auto max-w-[1160px] scroll-mt-20 px-6 pb-24">
-          <p className="mb-6 text-[14px] tracking-[3px]"><span className="text-lemon">SKILLS</span> <span className="tracking-normal text-dim">· what Lemon 1 is good at</span></p>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {SKILLS.map((s) => (
-              <div key={s.name} className="notch m-1 flex flex-col bg-panel p-6">
-                <div className="text-[26px]" style={{ color: s.c }}>{s.name}</div>
-                <p className="mt-2 flex-1 text-[15px] leading-relaxed text-[#cfcabf]">{s.text}</p>
-                <span className="mt-4 self-start text-[12px] tracking-[2px] text-dim uppercase">{s.chip}</span>
+          <div className="grid border-t border-ink md:grid-cols-3">
+            {EFFORTS.map((e, i) => (
+              <div key={e.l} className={cn("px-6 py-10 md:px-12", i > 0 && "border-t border-line md:border-t-0 md:border-l")}>
+                <EffortMark level={e.l} scale={5} />
+                <div className="mt-8 flex items-baseline justify-between">
+                  <h3 className="text-[28px] font-semibold tracking-[-0.03em]">{e.name}</h3>
+                  <span className="cap">{e.meta}</span>
+                </div>
+                <p className="mt-3 text-[16px] leading-relaxed text-dim">{e.text}</p>
               </div>
             ))}
           </div>
         </section>
 
-        {/* how it works */}
-        <section id="how" className="scroll-mt-20 bg-[#0e0c14] py-24">
-          <div className="mx-auto max-w-[1160px] px-6">
-            <span className="sticker" style={{ ["--c" as string]: "var(--leaf)" }}>How it works</span>
-            <h2 className="text-[40px] leading-none sm:text-[56px]">Ask, think, answer.</h2>
-            <p className="mt-4 mb-12 max-w-[640px] text-[18px] leading-[1.5] text-[#b9b4a8]">No setup and no prompts to learn. Type a question and Lemon takes it from there.</p>
-            <ol className="grid gap-6 md:grid-cols-4">
-              {STEPS.map((s) => (
-                <li key={s.n} className="notch m-1 bg-black p-6">
-                  <div className="text-[40px] leading-none" style={{ color: s.c }}>{s.n}</div>
-                  <div className="mt-4 text-[22px]">{s.title}</div>
-                  <p className="mt-2 text-[15px] leading-relaxed text-[#b9b4a8]">{s.text}</p>
-                </li>
-              ))}
-            </ol>
+        {/* skills: alternating rows */}
+        <section id="skills" className="frame scroll-mt-16 border-b border-ink">
+          <div className="flex items-end justify-between px-6 pt-20 pb-10 md:px-12">
+            <div>
+              <p className="cap">Skills</p>
+              <h2 className="mt-4 text-[40px] leading-[1.02] font-semibold tracking-[-0.04em] md:text-[56px]">What's in the glass.</h2>
+            </div>
+            <Sprite grid={icon("leaf")} scale={5} className="float hidden md:block" />
+          </div>
+          {ROWS.map((r, i) => (
+            <div key={r.n} className="grid border-t border-ink md:grid-cols-2">
+              <div className={cn("flex flex-col justify-center px-6 py-12 md:px-12", i % 2 === 1 && "md:order-2 md:border-l md:border-ink")}>
+                <div className="flex items-center gap-3">
+                  <Sprite grid={icon(r.ic)} scale={3} />
+                  <span className="cap">{r.n} / {r.tag}</span>
+                </div>
+                <h3 className="mt-6 text-[30px] leading-[1.08] font-semibold tracking-[-0.035em] md:text-[38px]">{r.title}</h3>
+                <p className="mt-4 max-w-[460px] text-[17px] leading-relaxed text-dim">{r.text}</p>
+              </div>
+              <Tiles shades={[...r.shades]} seed={r.seed} cols={14} rows={9} className={cn("min-h-[340px]", i % 2 === 0 && "md:border-l md:border-ink")}>
+                <div className="grid min-h-[340px] place-items-center p-8">
+                  <div className="w-full max-w-[380px] bg-background p-5 shadow-[0_0_0_1px_var(--ink),6px_6px_0_0_var(--ink)]">{r.card}</div>
+                </div>
+              </Tiles>
+            </div>
+          ))}
+        </section>
+
+        {/* facts label */}
+        <section id="facts" className="frame grid scroll-mt-16 gap-12 border-b border-ink px-6 py-20 md:grid-cols-[5fr_6fr] md:px-12 md:py-28">
+          <div>
+            <p className="cap">Model card</p>
+            <h2 className="mt-4 text-[40px] leading-[1.02] font-semibold tracking-[-0.04em] md:text-[56px]">Read the label.</h2>
+            <p className="mt-5 max-w-[440px] text-[18px] leading-[1.55] text-dim">Everything Lemon 1 does, in one panel. No fine print.</p>
+            <a href="chat.html" className="btn-lemon mt-8 no-underline">Try Lemon 1 <ArrowRight className="size-4" /></a>
+          </div>
+          <div className="w-full max-w-[460px] justify-self-center border-2 border-ink bg-panel p-4 md:justify-self-end">
+            <div className="text-[40px] leading-none font-extrabold tracking-[-0.04em]">Reasoning Facts</div>
+            <div className="rule-thin mt-2 pt-1 text-[15px]">Serving size <b className="font-semibold">1 message</b></div>
+            <div className="rule-heavy mt-1 flex items-end justify-between pt-1">
+              <span className="text-[15px] font-bold">Model</span>
+              <span className="text-[30px] leading-none font-extrabold tracking-[-0.03em]">Lemon 1</span>
+            </div>
+            <div className="rule-mid mt-1" />
+            {FACTS.map(([k, v, sub]) => (
+              <div key={k} className={cn("rule-thin flex justify-between py-1 text-[15px]", sub && "pl-5")}>
+                <span className={sub ? "" : "font-bold"}>{k}</span><span>{v}</span>
+              </div>
+            ))}
+            <div className="rule-heavy mt-1 pt-2 text-[12.5px] leading-snug">
+              <div className="flex justify-between"><span>Developer</span><span>Yixuan</span></div>
+              <p className="mt-2 text-ink/70">* Lemon can make mistakes. Check important info.</p>
+            </div>
           </div>
         </section>
 
         {/* CTA */}
-        <section className="relative overflow-hidden bg-[linear-gradient(#000_0_58%,#0c1022_58%_68%,#121a34_68%_77%,#182747_77%_86%,#1f3a5a_86%_100%)] pt-28 pb-44 text-center">
-          <h2 className="text-[44px] leading-none sm:text-[64px]">Go on, ask it<br /><span className="text-lemon">something.</span></h2>
-          <a href="chat.html" className="btn-px mt-10">Start chatting</a>
-          <div className="ground !h-[64px]" />
-          <span className="stroll !bottom-[56px]" style={{ animationDuration: "30s" }}><Walker scale={3} /></span>
+        <section className="border-b border-ink bg-lemon">
+          <div className="frame flex flex-col items-start gap-8 border-ink/20 px-6 py-20 md:flex-row md:items-end md:justify-between md:px-12">
+            <h2 className="text-[48px] leading-[0.95] font-semibold tracking-[-0.05em] md:text-[80px]">Go on.<br />Squeeze it.</h2>
+            <div className="flex items-center gap-6">
+              <div className="hidden gap-3 sm:flex">{LEVELS.map((l) => <EffortMark key={l} level={l} scale={3} />)}</div>
+              <a href="chat.html" className="btn-ink no-underline">Open Lemon chat <ArrowRight className="size-4" /></a>
+            </div>
+          </div>
         </section>
       </main>
 
-      <footer className="border-t-4 border-line bg-black">
-        <div className="mx-auto flex max-w-[1160px] flex-wrap items-center gap-6 px-6 py-10 text-[15px]">
-          <Logo />
-          <div className="flex gap-6 text-dim">
-            <a href="chat.html" className="no-underline hover:text-white">Chat</a>
-            <a href="#model" className="no-underline hover:text-white">Model</a>
-            <a href="#reasoning" className="no-underline hover:text-white">Reasoning</a>
+      <footer className="bg-ink text-paper">
+        <div className="frame grid gap-10 border-white/10 px-6 py-14 md:grid-cols-[2fr_1fr_1fr] md:px-12">
+          <div>
+            <a href="#" className="inline-flex items-center gap-2.5 text-paper no-underline" aria-label="Lemon home">
+              <Mark scale={3} className="-mt-2" />
+              <span className="text-[34px] leading-none font-semibold tracking-[-0.045em]">lemon</span>
+            </a>
+            <p className="mt-4 max-w-[300px] text-[14px] text-paper/60">A reasoning model for chat, code and tools.</p>
           </div>
-          <span className="ml-auto flex items-center gap-2 text-dim"><Mark scale={1} /> © 2026 Lemon, by Yixuan</span>
+          <div>
+            <div className="cap !text-paper/50">Product</div>
+            <ul className="mt-4 grid gap-2 text-[15px]">
+              <li><a href="chat.html" className="text-paper/80 no-underline hover:text-lemon">Lemon chat</a></li>
+              <li><a href="#effort" className="text-paper/80 no-underline hover:text-lemon">Reasoning effort</a></li>
+            </ul>
+          </div>
+          <div>
+            <div className="cap !text-paper/50">Model</div>
+            <ul className="mt-4 grid gap-2 text-[15px]">
+              <li><a href="#skills" className="text-paper/80 no-underline hover:text-lemon">Skills</a></li>
+              <li><a href="#facts" className="text-paper/80 no-underline hover:text-lemon">Model card</a></li>
+            </ul>
+          </div>
+          <div className="cap !text-paper/40 md:col-span-3">© 2026 Lemon · by Yixuan</div>
         </div>
       </footer>
     </div>
