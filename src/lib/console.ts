@@ -1,4 +1,6 @@
 // Client for the OpenAI-compatible Lemon API, used by the dev console.
+import { useSyncExternalStore } from "react"
+
 export const PUBLIC_BASE = "https://api.lemon.bot.nu/v1"
 
 /** Where the console sends requests: ?api= wins, then a saved choice, then same-origin on localhost, then the public API. */
@@ -13,7 +15,8 @@ export function defaultBase(): string {
 /** Keys are minted by the same server, next to /v1. */
 const keysRoot = (base: string) => base.replace(/\/v1\/?$/, "")
 
-export type KeyInfo = { id: string; name: string; prefix: string; created: number; requests: number; tokens: number; last_used: number | null }
+export type Day = { date: string; requests: number; prompt_tokens: number; completion_tokens: number }
+export type KeyInfo = { id: string; name: string; prefix: string; created: number; requests: number; tokens: number; last_used: number | null; daily?: Day[] }
 
 async function errorOf(r: Response) {
   try { const j = await r.json(); return j?.error?.message || `HTTP ${r.status}` } catch { return `HTTP ${r.status}` }
@@ -151,3 +154,43 @@ ${stream
   : `console.log(response.choices[0].message.content)`}`,
   }
 }
+
+// ------------------------------------------------------------------ local store (this browser only)
+/** A key this browser holds. The full secret never leaves localStorage except as the Authorization header. */
+export type SavedKey = { id: string; name: string; prefix: string; key: string; created: number; base: string }
+export type LogEntry = {
+  id: string; at: number; base: string; keyName: string; model: string; effort: string; stream: boolean
+  status: "ok" | "error" | "stopped"; error?: string; finish: string | null; ms: number; firstMs: number | null; usage: Usage | null
+  request: Record<string, unknown>; reasoning: string; content: string; toolCalls: ToolCall[]
+}
+
+type State = { keys: SavedKey[]; active: string | null; logs: LogEntry[] }
+const STORE = "lemon.console.v2"
+function load(): State {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || "")
+    return { keys: s.keys ?? [], active: s.active ?? null, logs: s.logs ?? [] }
+  } catch {
+    // carry over a key saved by the first version of the console
+    const old = localStorage.getItem("lemon.console.key")
+    const keys = old ? [{ id: "legacy", name: "Console key", prefix: old.slice(0, 7) + "…" + old.slice(-4), key: old, created: Math.floor(Date.now() / 1000), base: defaultBase() }] : []
+    return { keys, active: keys[0]?.id ?? null, logs: [] }
+  }
+}
+let state = load()
+const subs = new Set<() => void>()
+function set(next: Partial<State>) {
+  state = { ...state, ...next }
+  try { localStorage.setItem(STORE, JSON.stringify(state)) } catch { /* full: drop logs */ state.logs = state.logs.slice(0, 10); localStorage.setItem(STORE, JSON.stringify(state)) }
+  subs.forEach((f) => f())
+}
+export const store = {
+  get: () => state,
+  subscribe: (f: () => void) => { subs.add(f); return () => { subs.delete(f) } },
+  addKey: (k: SavedKey) => set({ keys: [k, ...state.keys.filter((x) => x.id !== k.id)], active: k.id }),
+  removeKey: (id: string) => { const keys = state.keys.filter((k) => k.id !== id); set({ keys, active: state.active === id ? keys[0]?.id ?? null : state.active }) },
+  setActive: (id: string) => set({ active: id }),
+  log: (e: LogEntry) => set({ logs: [e, ...state.logs].slice(0, 100) }),
+  clearLogs: () => set({ logs: [] }),
+}
+export const useStore = () => useSyncExternalStore(store.subscribe, store.get)

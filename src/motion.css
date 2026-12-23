@@ -170,3 +170,8 @@ a:hover > .lucide-arrow-left { transform: translateX(-4px); }
 /* cover and sign-in art: the gradient pours up behind the wordmark */
 [data-reveal] .pour-in { clip-path: inset(100% 0 0 0); transition: clip-path 1.3s var(--ease-io) .1s; }
 [data-shown] .pour-in { clip-path: inset(-60px); }
+
+/* console: a section arrives with a soft wipe from the left while it sharpens */
+.console-in { animation: console-in .5s var(--ease-out) backwards; }
+@keyframes console-in { from { clip-path: inset(0 100% 0 0); filter: blur(6px); } 60% { filter: blur(0); } to { clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { .console-in { animation: none; } }

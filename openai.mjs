@@ -26,7 +26,8 @@ export function createOpenAI({ OLLAMA, BACKEND_MODEL, MODELS, EFFORT, DATA, read
     }, 500);
   };
   const sha = (s) => createHash("sha256").update(s).digest("hex");
-  const show = (k) => ({ id: k.id, name: k.name, prefix: k.prefix, created: k.created, requests: k.requests, tokens: k.tokens, last_used: k.lastUsed || null });
+  const show = (k) => ({ id: k.id, name: k.name, prefix: k.prefix, created: k.created, requests: k.requests, tokens: k.tokens, last_used: k.lastUsed || null,
+    daily: Object.entries(k.days || {}).map(([date, d]) => ({ date, requests: d.r, prompt_tokens: d.p, completion_tokens: d.c })) });
 
   async function keyFrom(req) {
     await loaded;
@@ -205,7 +206,13 @@ export function createOpenAI({ OLLAMA, BACKEND_MODEL, MODELS, EFFORT, DATA, read
     const ctrl = new AbortController();
     res.on("close", () => ctrl.abort());
     const job = { effort, system: conv.system, messages: conv.messages, tools, opts, maxTokens, signal: ctrl.signal };
-    const count = (u) => { k.requests++; k.tokens += u.total_tokens; k.lastUsed = Math.floor(Date.now() / 1000); save(); };
+    const count = (u) => {
+      k.requests++; k.tokens += u.total_tokens; k.lastUsed = Math.floor(Date.now() / 1000);
+      const day = new Date().toISOString().slice(0, 10), days = (k.days ||= {}), d = (days[day] ||= { r: 0, p: 0, c: 0 });
+      d.r++; d.p += u.prompt_tokens; d.c += u.completion_tokens;
+      for (const old of Object.keys(days).sort().slice(0, -90)) delete days[old];          // keep 90 days
+      save();
+    };
 
     if (!body.stream) {
       try {

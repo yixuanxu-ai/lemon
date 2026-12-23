@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils"
 /* Shared site chrome for the landing page and the blog: one frame, one padding, one header and footer. */
 export const PAD = "px-6 md:px-12"
 
-const NAV: [string, string][] = [["Effort", "./#effort"], ["Skills", "./#skills"], ["Facts", "./#facts"], ["Blog", "blog.html"], ["Console", "console.html"]]
+const NAV: [string, string][] = [["Effort", "./#effort"], ["Skills", "./#skills"], ["Facts", "./#facts"], ["Blog", "blog.html"], ["Console", "console.html"], ["Status", "status.html"]]
 
-export function SiteHeader({ current }: { current?: "blog" | "console" }) {
+export function SiteHeader({ current }: { current?: "blog" | "console" | "status" }) {
   const on = (l: string) => l.toLowerCase() === current
   return (
     <header className="sticky top-0 z-30 border-b border-ink bg-background/95 backdrop-blur">

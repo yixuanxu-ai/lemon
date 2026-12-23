@@ -68,7 +68,7 @@ export default function StatusPage() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <SiteHeader />
+      <SiteHeader current="status" />
       <main className="flex flex-1 flex-col">
         <section className="frame w-full border-b border-ink">
           <div className={cn("pt-20 pb-12", PAD)}>
