@@ -19,8 +19,8 @@ export function Mark({ className, scale = 2 }: { className?: string; scale?: num
 }
 
 /** The slice as an effort meter: low lights one segment, medium two, high three. */
-export function EffortMark({ level, className, scale = 1.5 }: { level: "low" | "medium" | "high"; className?: string; scale?: number }) {
-  return <Sprite grid={BY_EFFORT[level === "low" ? 0 : level === "medium" ? 1 : 2]} scale={scale} className={className} />
+export function EffortMark({ level, className, scale = 1.5, build }: { level: "low" | "medium" | "high"; className?: string; scale?: number; build?: boolean }) {
+  return <Sprite grid={BY_EFFORT[level === "low" ? 0 : level === "medium" ? 1 : 2]} scale={scale} className={className} build={build} />
 }
 
 /** Wordmark: slice + "lemon" in tight Geist. */
@@ -41,11 +41,11 @@ export function MarkSilhouette({ className, scale = 2, size = "s" }: { className
 }
 
 /** The wordmark as a picture (not a link), at any size. k=1 matches the header logo. mono: one flat colour, the text colour. */
-export function Wordmark({ k = 1, mono = false, className }: { k?: number; mono?: boolean; className?: string }) {
+export function Wordmark({ k = 1, mono = false, className, build }: { k?: number; mono?: boolean; className?: string; build?: boolean }) {
   return (
     <span role="img" aria-label="Lemon" className={cn("inline-flex items-baseline", className)} style={{ gap: 6 * k }}>
-      <Sprite grid={WORDMARK} scale={2 * k} fill={mono ? "currentColor" : undefined} className="shrink-0" />
-      <span className="leading-none font-semibold tracking-[-0.045em]" style={{ fontSize: 22 * k }}>lemon</span>
+      <Sprite grid={WORDMARK} scale={2 * k} fill={mono ? "currentColor" : undefined} className="shrink-0" build={build} />
+      <span className={cn("leading-none font-semibold tracking-[-0.045em]", build && "w")} style={{ fontSize: 22 * k }}><span style={{ "--i": 3 } as React.CSSProperties}>lemon</span></span>
     </span>
   )
 }

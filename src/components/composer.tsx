@@ -18,14 +18,14 @@ export function ModelPicker({ models, model, setModel, effort, setEffort }: {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" className="flex h-9 items-center gap-1.5 px-2.5 text-[14px] hover:bg-accent data-[state=open]:bg-accent">
-          <EffortMark level={effort} scale={1} />
+        <button type="button" className="picker flex h-9 items-center gap-1.5 px-2.5 text-[14px] transition-colors hover:bg-accent data-[state=open]:bg-accent">
+          <EffortMark key={effort} level={effort} scale={1} build className="mark-pop now" />
           <span className="font-medium">{info.name}</span>
-          <span className="text-muted-foreground">{eff.name}</span>
+          <span className="roll text-muted-foreground"><span key={effort}>{eff.name}</span></span>
           <ChevronDown className="size-3.5 text-muted-foreground" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="top" sideOffset={6} className="w-60 p-1">
+      <DropdownMenuContent align="start" side="top" sideOffset={6} className="lemon-menu w-60 p-1">
         <DropdownMenuLabel className="px-2 py-1.5 text-[12px] font-normal text-muted-foreground">Model</DropdownMenuLabel>
         {models.map((m) => (
           <DropdownMenuItem key={m.id} onSelect={() => setModel(m.id)} className="px-2 py-1.5 text-[14px]">
@@ -37,9 +37,9 @@ export function ModelPicker({ models, model, setModel, effort, setEffort }: {
         <DropdownMenuSub>
           <DropdownMenuSubTrigger className="px-2 py-1.5 text-[14px]">
             <span className="flex-1">Reasoning effort</span>
-            <span className="flex items-center gap-2 text-muted-foreground"><EffortMark level={effort} scale={1} />{eff.name}</span>
+            <span className="flex items-center gap-2 text-muted-foreground"><EffortMark key={effort} level={effort} scale={1} build className="now" />{eff.name}</span>
           </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent sideOffset={6} className="w-56 p-1">
+          <DropdownMenuSubContent sideOffset={6} className="lemon-sub w-56 p-1">
             <DropdownMenuRadioGroup value={effort} onValueChange={(v) => setEffort(v as Effort)}>
               {EFFORTS.map((e) => (
                 <DropdownMenuRadioItem key={e.id} value={e.id} className="py-1.5 text-[14px]">
@@ -73,9 +73,9 @@ export function Composer({ value, onChange, onSubmit, onStop, busy = false, mode
           className="max-h-56 min-h-10 resize-none border-0 bg-transparent px-3 pt-2 text-[15px] shadow-none placeholder:text-dim focus-visible:ring-0 focus-visible:outline-none" />
         <div className="flex items-center gap-2 pt-1">
           <ModelPicker models={models} model={model} setModel={setModel} effort={effort} setEffort={setEffort} />
-          <Button type="submit" size="icon" className="mr-1 ml-auto size-9 bg-lemon text-ink shadow-[inset_0_-3px_0_0_var(--lemon-deep),0_0_0_1px_var(--ink)] hover:bg-[#ffdc5c] disabled:bg-secondary disabled:text-dim disabled:shadow-[0_0_0_1px_var(--line)] disabled:opacity-100"
+          <Button type="submit" size="icon" className="mr-1 ml-auto size-9 bg-lemon transition-[transform,background-color] duration-200 active:scale-90 hover:-translate-y-0.5 text-ink shadow-[inset_0_-3px_0_0_var(--lemon-deep),0_0_0_1px_var(--ink)] hover:bg-[#ffdc5c] disabled:bg-secondary disabled:text-dim disabled:shadow-[0_0_0_1px_var(--line)] disabled:opacity-100"
             disabled={!busy && !value.trim()} aria-label={busy ? "Stop" : "Send"}>
-            {busy ? <Square className="size-3.5 fill-current" /> : <ArrowUp className="size-[18px]" />}
+            {busy ? <Square key="stop" className="icon-swap size-3.5 fill-current" /> : <ArrowUp key="go" className="icon-swap size-[18px]" />}
           </Button>
         </div>
       </div>

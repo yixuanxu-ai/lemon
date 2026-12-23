@@ -15,7 +15,7 @@ export function SiteHeader({ current }: { current?: "blog" }) {
         <nav aria-label="Site" className="hidden items-center gap-7 text-[15px] md:flex">
           {NAV.map(([l, h]) => (
             <a key={l} href={h} aria-current={current === "blog" && l === "Blog" ? "page" : undefined}
-               className={cn("no-underline hover:text-ink", current === "blog" && l === "Blog" ? "text-ink" : "text-dim")}>{l}</a>
+               className={cn("nav-link no-underline hover:text-ink", current === "blog" && l === "Blog" ? "text-ink" : "text-dim")}>{l}</a>
           ))}
         </nav>
         <a href="chat.html" className="btn-ink ml-auto !h-10 no-underline">Open chat</a>
@@ -30,8 +30,8 @@ export function SiteFooter() {
       <div className={cn("frame flex flex-wrap items-center justify-between gap-4 border-white/10 py-8 text-[14px]", PAD)}>
         <Logo variant="mono" className="!text-paper" />
         <span className="flex items-center gap-6 text-paper/50">
-          <a href="blog.html" className="no-underline hover:text-paper">Blog</a>
-          <a href="status.html" className="no-underline hover:text-paper">Status</a>
+          <a href="blog.html" className="nav-link no-underline hover:text-paper">Blog</a>
+          <a href="status.html" className="nav-link no-underline hover:text-paper">Status</a>
           <span>© 2026 Lemon · by Yixuan</span>
         </span>
       </div>

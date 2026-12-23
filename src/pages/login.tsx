@@ -15,7 +15,7 @@ function Field({ id, label, hint, type = "text", placeholder, autoComplete, erro
       <label htmlFor={id} className="mb-2 flex justify-between text-[13px] text-dim">
         {label}{hint && <span>{hint}</span>}
       </label>
-      <div className={cn("flex items-center bg-panel shadow-[0_0_0_1px_var(--ink)] focus-within:shadow-[0_0_0_2px_var(--ink)]", error && "shadow-[0_0_0_2px_#c2412d]")}>
+      <div key={error} className={cn("flex items-center bg-panel shadow-[0_0_0_1px_var(--ink)] transition-shadow duration-200 focus-within:shadow-[0_0_0_2px_var(--ink)]", error && "shake shadow-[0_0_0_2px_#c2412d]")}>
         <input id={id} name={id} type={pw && !show ? "password" : pw ? "text" : type} placeholder={placeholder} autoComplete={autoComplete}
           aria-invalid={!!error} className="h-12 min-w-0 flex-1 bg-transparent px-3.5 text-[16px] outline-none placeholder:text-[#b3ad9c]" />
         {pw && (
@@ -64,12 +64,13 @@ export default function LoginPage() {
       <section className="flex flex-col px-5 py-8 md:min-h-dvh md:px-[clamp(20px,5vw,72px)]">
         <Logo />
         <div className="mx-auto my-auto w-full max-w-[400px] py-10">
-          <div role="tablist" className="mb-[30px] flex gap-1.5">
+          <div role="tablist" className="relative mb-[30px] flex">
             {([["signin", "Log in"], ["signup", "Create account"]] as const).map(([id, l]) => (
               <button key={id} role="tab" type="button" aria-selected={tab === id} onClick={() => setTab(id)}
-                className={cn("relative flex-1 py-2.5 text-[15px] after:absolute after:inset-x-0 after:bottom-0 after:h-[3px]",
-                  tab === id ? "text-ink after:bg-ink" : "text-dim after:bg-line hover:text-ink")}>{l}</button>
+                className={cn("relative flex-1 py-2.5 text-[15px] transition-colors duration-300 after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-line",
+                  tab === id ? "text-ink" : "text-dim hover:text-ink")}>{l}</button>
             ))}
+            <span aria-hidden className="tab-bar" style={{ transform: `translateX(${tab === "signin" ? 0 : 100}%)` }} />
           </div>
 
           {upgrade && (
@@ -78,7 +79,7 @@ export default function LoginPage() {
             </p>
           )}
 
-          <form key={tab} noValidate onSubmit={submit}>
+          <form key={tab} noValidate onSubmit={submit} className="stagger">
             {tab === "signin" ? (
               <>
                 <h1 className="mb-1.5 text-[34px] leading-[1.1] font-semibold tracking-[-0.035em]">Welcome back</h1>
@@ -116,9 +117,9 @@ export default function LoginPage() {
       </section>
 
       {/* the picture side: the launch cover, full height */}
-      <aside aria-hidden className="relative isolate order-first grid h-60 place-items-center overflow-hidden border-b border-ink bg-white md:order-none md:h-auto md:border-b-0 md:border-l">
-        <div className="cover-glow -z-10"><span /><span /><span /></div>
-        <Wordmark mono k={1.8} className="-translate-y-[60%] text-ink md:hidden" /><Wordmark mono k={3} className="hidden -translate-y-[120%] text-ink md:inline-flex" />
+      <aside aria-hidden data-reveal className="relative isolate order-first grid h-60 place-items-center overflow-hidden border-b border-ink bg-white md:order-none md:h-auto md:border-b-0 md:border-l">
+        <div className="cover-glow pour-in -z-10"><span /><span /><span /></div>
+        <Wordmark build mono k={1.8} className="-translate-y-[60%] text-ink md:hidden" /><Wordmark build mono k={3} className="hidden -translate-y-[120%] text-ink md:inline-flex" />
       </aside>
     </div>
   )

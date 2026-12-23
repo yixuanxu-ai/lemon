@@ -97,3 +97,21 @@ export function Scramble({ text, className }: { text: string; className?: string
   }, [text])
   return <span className={cn(className)} aria-label={text}><span aria-hidden>{shown}</span></span>
 }
+
+/** Words that rise out of a mask one after another when their [data-reveal] parent is shown. start offsets the stagger. */
+export function Words({ text, start = 0, delay = 0 }: { text: string; start?: number; delay?: number }) {
+  const parts = text.split(/(\s+)/)
+  let i = start
+  return (
+    <>
+      {parts.map((p, k) => /\s/.test(p) || !p ? p : (
+        <span key={k} className="w"><span style={{ "--i": i++, "--d": `${delay}ms` } as React.CSSProperties}>{p}</span></span>
+      ))}
+    </>
+  )
+}
+
+/** The lemon highlighter: the box and its darker underline wipe in after the words around it. */
+export function Highlight({ children, i = 0, under = 6 }: { children: React.ReactNode; i?: number; under?: number }) {
+  return <span className="hl" style={{ "--i": i, "--u": `${under}px` } as React.CSSProperties}><span className="w"><span style={{ "--i": i } as React.CSSProperties}>{children}</span></span></span>
+}

@@ -5,7 +5,7 @@ import { Check, ChevronRight, Copy, Menu, PanelLeft, RotateCcw, Sparkles, Square
 import { Logo } from "@/components/brand"
 import { Composer } from "@/components/composer"
 import { ConsentDialog } from "@/components/consent"
-import { reducedMotion, Scramble, Squeeze, StreamingProse } from "@/components/motion"
+import { Highlight, reducedMotion, Scramble, Squeeze, StreamingProse, Words } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -56,7 +56,7 @@ function Sidebar({ chats, current, onNew, onOpen, onDelete, onClose }: {
             <div className="px-2.5 pb-1 text-[12px] text-muted-foreground">{label}</div>
             <ul>
               {cs.map((c) => (
-                <li key={c.id} className={cn("group flex items-center rounded-lg hover:bg-sidebar-accent", c.id === current && "bg-sidebar-accent")}>
+                <li key={c.id} className={cn("chat-row group flex items-center rounded-lg transition-colors hover:bg-sidebar-accent", c.id === current && "bg-sidebar-accent")}>
                   <button type="button" onClick={() => onOpen(c.id)} className="min-w-0 flex-1 truncate px-2.5 py-2 text-left text-[14px]"><Scramble text={c.title} /></button>
                   <button type="button" aria-label="Delete chat" onClick={() => onDelete(c.id)}
                     className="mr-1.5 grid size-6 place-items-center rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100">
@@ -87,7 +87,7 @@ function IconAction({ label, onClick, children }: { label: string; onClick: () =
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button type="button" aria-label={label} onClick={onClick} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
+        <button type="button" aria-label={label} onClick={onClick} className="icon-btn grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground">
           {children}
         </button>
       </TooltipTrigger>
@@ -132,7 +132,7 @@ function Message({ m, last, busy, fresh, onRetry }: { m: Msg; last: boolean; bus
         <div className={cn("mt-1 -ml-2 flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100 focus-within:opacity-100", last && "opacity-100")}>
           {m.content && (
             <IconAction label={copied ? "Copied" : "Copy"} onClick={() => navigator.clipboard.writeText(m.content).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1400) })}>
-              {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+              {copied ? <Check key="y" className="icon-swap size-4" /> : <Copy key="n" className="icon-swap size-4" />}
             </IconAction>
           )}
           {last && <IconAction label="Try again" onClick={onRetry}><RotateCcw className="size-4" /></IconAction>}
@@ -312,7 +312,7 @@ export default function ChatPage() {
 
           {empty ? (
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-4 pb-[12vh]">
-              <h1 className="mb-8 text-center text-[34px] leading-none font-semibold tracking-[-0.04em] sm:text-[44px]">What can I <span className="bg-lemon px-1.5 [box-shadow:inset_0_-4px_0_0_var(--lemon-deep)]">help</span> with?</h1>
+              <h1 data-reveal className="mb-8 text-center text-[34px] leading-none font-semibold tracking-[-0.04em] sm:text-[44px]"><Words text="What can I" /> <Highlight i={3} under={4}>help</Highlight> <Words text="with?" start={4} /></h1>
               <div className="w-full max-w-[740px] [view-transition-name:composer]">{composer}</div>
             </div>
           ) : (

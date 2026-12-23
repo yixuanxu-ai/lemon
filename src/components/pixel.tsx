@@ -118,7 +118,8 @@ const ICONS: Record<string, string[]> = {
 export const icon = (name: keyof typeof ICONS): Grid => ICONS[name].map((r) => r.split(""))
 
 /** fill: draw every pixel in one colour (e.g. "currentColor") for a flat silhouette. */
-export function Sprite({ grid, scale = 4, className, title, fill }: { grid: Grid; scale?: number; className?: string; title?: string; fill?: string }) {
+/** build: rows rise into place from the bottom up when the sprite (or a [data-reveal] parent) is shown. */
+export function Sprite({ grid, scale = 4, className, title, fill, build }: { grid: Grid; scale?: number; className?: string; title?: string; fill?: string; build?: boolean }) {
   const h = grid.length, w = grid[0].length
   const rects: React.ReactElement[] = []
   grid.forEach((row, y) => {
@@ -128,12 +129,12 @@ export function Sprite({ grid, scale = 4, className, title, fill }: { grid: Grid
       if (c === ".") { x++; continue }
       let run = 1
       while (x + run < w && row[x + run] !== "." && (fill || row[x + run] === c)) run++
-      rects.push(<rect key={`${x}-${y}`} x={x} y={y} width={run} height={1} fill={fill ?? PAL[c] ?? c} />)
+      rects.push(<rect key={`${x}-${y}`} x={x} y={y} width={run} height={1} fill={fill ?? PAL[c] ?? c} style={build ? ({ "--r": h - y } as React.CSSProperties) : undefined} />)
       x += run
     }
   })
   return (
-    <svg className={cn("sprite", className)} viewBox={`0 0 ${w} ${h}`} width={w * scale} height={h * scale} shapeRendering="crispEdges"
+    <svg className={cn("sprite", build && "build", className)} viewBox={`0 0 ${w} ${h}`} width={w * scale} height={h * scale} shapeRendering="crispEdges"
          role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
       {rects}
     </svg>
@@ -147,11 +148,11 @@ export function Tiles({ shades, cols = 16, rows = 10, seed = 1, className, child
   let s = seed * 9301 + 49297
   const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280)
   return (
-    <div className={cn("relative overflow-hidden", className)}>
+    <div className={cn("relative overflow-hidden", className)} data-reveal="tiles">
       <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)` }} aria-hidden>
         {Array.from({ length: cols * rows }, (_, i) => {
           const r = rnd()
-          return <span key={i} style={{ background: shades[r < 0.55 ? 0 : r < 0.8 ? 1 : r < 0.94 ? 2 : 3] ?? shades[0] }} />
+          return <span key={i} className="tile" style={{ background: shades[r < 0.55 ? 0 : r < 0.8 ? 1 : r < 0.94 ? 2 : 3] ?? shades[0], "--d": (i % cols) + Math.floor(i / cols) } as React.CSSProperties} />
         })}
       </div>
       <div className="relative">{children}</div>

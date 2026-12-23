@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 
 import { PAD, SiteFooter, SiteHeader } from "@/components/site"
 import { fetchStatus, type Probe, type Status } from "@/lib/api"
+import { Words } from "@/components/motion"
 import { cn } from "@/lib/utils"
 
 type State = "up" | "down" | "unknown"
@@ -25,14 +26,14 @@ function Row({ name, note, state, history, pick }: { name: string; note: string;
     <li className={cn("border-t border-ink py-7", PAD)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <span className="text-[18px] font-semibold tracking-[-0.02em]">{name}</span>
-        <span className="flex items-center gap-2 text-[15px]"><span className={cn("size-2.5", DOT[state])} />{LABEL[state]}</span>
+        <span className="flex items-center gap-2 text-[15px]"><span className={cn("size-2.5", DOT[state], state === "up" && "pulse")} />{LABEL[state]}</span>
       </div>
       <p className="mt-1 text-[14px] text-dim">{note}</p>
       {pick && (
         <>
-          <div className="mt-5 flex h-8 gap-[2px]" role="img" aria-label={`${ok} of ${history.length} recent checks passed`}>
+          <div data-reveal="bars" className="mt-5 flex h-8 gap-[2px]" role="img" aria-label={`${ok} of ${history.length} recent checks passed`}>
             {bars.map((p, i) => (
-              <span key={i} title={p ? `${new Date(p.at).toLocaleTimeString()}: ${pick(p) ? "up" : "down"}` : "no data"}
+              <span key={i} style={{ "--i": i } as React.CSSProperties} title={p ? `${new Date(p.at).toLocaleTimeString()}: ${pick(p) ? "up" : "down"}` : "no data"}
                 className={cn("min-w-0 flex-1", !p ? "bg-line/60" : pick(p) ? "bg-leaf" : "bg-[#c2412d]")} />
             ))}
           </div>
@@ -71,8 +72,8 @@ export default function StatusPage() {
       <main className="flex flex-1 flex-col">
         <section className="frame w-full border-b border-ink">
           <div className={cn("pt-20 pb-12", PAD)}>
-            <h1 className="text-[40px] leading-[1.02] font-semibold tracking-[-0.04em] md:text-[52px]">Status</h1>
-            <div className={cn("mt-8 flex items-center gap-3 px-5 py-4 text-[17px] font-medium",
+            <h1 data-reveal className="text-[40px] leading-[1.02] font-semibold tracking-[-0.04em] md:text-[52px]"><Words text="Status" /></h1>
+            <div key={s === undefined ? "w" : all ? "ok" : "bad"} data-reveal="wipe" className={cn("mt-8 flex items-center gap-3 px-5 py-4 text-[17px] font-medium",
               s === undefined ? "bg-secondary" : all ? "bg-leaf text-paper" : "bg-[#c2412d] text-paper")}>
               <span className={cn("size-3", s === undefined ? "bg-line" : "bg-paper")} />
               {s === undefined ? "Checking…" : all ? "All systems operational" : "Lemon is having problems right now"}
@@ -81,7 +82,7 @@ export default function StatusPage() {
               Updated {ago(Date.now() - at)} · refreshes every 30 seconds{s ? ` · server up ${uptime(s.uptimeS)}` : ""}
             </p>
           </div>
-          <ul>
+          <ul data-reveal="up">
             <Row name="Website" note="This site and chat interface." state="up" history={[]} />
             <Row name="API" note="Receives chat requests from the website." state={api} history={[]} />
             <Row name="Model server" note="Runs the models." state={backend} history={history} pick={(p) => p.backend} />
