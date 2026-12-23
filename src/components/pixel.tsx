@@ -32,13 +32,13 @@ function outline(g: Grid): Grid {
  * The Lemon mark: a half slice, cut face up, with three segments.
  * `lit` (0-3) lights segments from the left, which doubles as the reasoning-effort meter.
  */
-export function sliceGrid(lit = 3, size: "m" | "s" | "l" = "s"): Grid {
+export function sliceGrid(lit = 3, size: "xs" | "m" | "s" | "l" = "s"): Grid {
   // m: wordmark size (thin rind, one-pixel walls); s: icons; l: hero
-  const R = size === "m" ? 6.4 : size === "s" ? 7.4 : 15.4
+  const R = size === "xs" ? 4.4 : size === "m" ? 6.4 : size === "s" ? 7.4 : 15.4
   const W = Math.ceil(R * 2) + 3, H = Math.ceil(R) + 3
   const cx = (W - 1) / 2, cy = 1
   const g = blank(W, H)
-  const rind = size === "m" ? 1.05 : size === "s" ? 1.3 : 2.2, pith = size === "m" ? 1.05 : size === "s" ? 2.3 : 3.6
+  const rind = size === "xs" ? 1.05 : size === "m" ? 1.05 : size === "s" ? 1.3 : 2.2, pith = size === "xs" ? 1.05 : size === "m" ? 1.05 : size === "s" ? 2.3 : 3.6
   for (let y = cy; y < H; y++)
     for (let x = 0; x < W; x++) {
       const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy)
@@ -48,9 +48,9 @@ export function sliceGrid(lit = 3, size: "m" | "s" | "l" = "s"): Grid {
       // which of the three wedges (left to right) this pixel sits in
       const a = Math.atan2(dy, -dx) // 0 at the left edge, PI at the right
       const seg = Math.min(2, Math.floor(a / (Math.PI / 3)))
-      const wall = [Math.PI / 3, (2 * Math.PI) / 3].some((t) => Math.abs(Math.sin(a - t)) * d < (size === "l" ? 0.75 : 0.55))
+      const wall = [Math.PI / 3, (2 * Math.PI) / 3].some((t) => Math.abs(Math.sin(a - t)) * d < (size === "l" ? 0.75 : size === "xs" ? 0.5 : 0.55))
       if (wall || (y === cy && size === "l")) { g[y][x] = "w"; continue }
-      const shade = size !== "m" && d > (R - pith) * 0.72
+      const shade = size !== "m" && size !== "xs" && d > (R - pith) * 0.72
       g[y][x] = seg < lit ? (shade ? "D" : "L") : shade ? "U" : "u"
     }
   return outline(g)
