@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lemon: fresh squeezed AI</title>
+  <meta name="description" content="Lemon 1 is a small, zesty chat assistant by Yixuan. It chats, writes code, calls tools and thinks things through.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/landing.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/jsm/" } }</script>
+</head>
+<body>
+  <div class="grid-bg" aria-hidden="true"></div>
+  <canvas id="stage" aria-hidden="true"></canvas>
+
+  <header class="wrap nav">
+    <a class="logo" href="./" aria-label="Lemon home"><b>LEMON</b><i>!</i></a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="#flavours" class="on">Models</a></li>
+        <li><a href="#press">The press</a></li>
+        <li><a href="#specs">Specs</a></li>
+      </ul>
+    </nav>
+    <div class="right"><a class="pill-nav" href="chat.html">Open chat <span class="count">1</span></a></div>
+  </header>
+
+  <main>
+    <section class="wrap hero" id="flavours">
+      <div>
+        <div class="eyebrow mono"><span class="star">✱</span> Fresh squeezed AI <span class="rule"></span> 01 / 02</div>
+        <h1 class="title">
+          <span class="row">Lemon</span>
+          <span class="row"><span class="outline">One</span><span class="burst" aria-hidden="true"><span>NOW<br>ON TAP</span></span></span>
+        </h1>
+        <p class="lede">A small, zesty chat assistant. It chats, writes code, calls tools and thinks things through, served fresh from one tiny server.</p>
+        <button class="more" aria-expanded="false" aria-controls="inside">What's inside <span class="plus">+</span></button>
+        <div class="inside" id="inside"><div>
+          <ul>
+            <li>Everyday chat and writing help</li>
+            <li>Code in Python, JavaScript and more</li>
+            <li>Tool calls: calculator, search, weather, time</li>
+            <li>A Think mode that reasons before answering</li>
+          </ul>
+        </div></div>
+        <div class="cta-row">
+          <div class="toggle" role="group" aria-label="Pick a model">
+            <button type="button" aria-pressed="true" data-model="lemon-1">Flash</button>
+            <button type="button" aria-pressed="false" data-model="lemon-1-think">Think</button>
+          </div>
+          <a class="btn" id="start" href="chat.html?model=lemon-1">Start chatting <span class="sep"></span> Free</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="shelf wrap" aria-label="Models">
+      <a class="can c1" href="chat.html?model=lemon-1"><b>LEMON<br>1</b><small>FLASH</small></a>
+      <a class="can c2" href="chat.html?model=lemon-1-think"><b>LEMON<br>1</b><small>THINK</small></a>
+      <span class="can c3" aria-label="Lemon 1.2, coming soon"><b>LEMON<br>1.2</b><small>BATCH 02</small></span>
+    </div>
+
+    <div class="tape" aria-hidden="true"><div class="track">
+      <span>FRESH SQUEEZED</span><span>CHAT</span><span>CODE</span><span>TOOLS</span><span>THINK MODE</span><span>NO PULP</span>
+      <span>FRESH SQUEEZED</span><span>CHAT</span><span>CODE</span><span>TOOLS</span><span>THINK MODE</span><span>NO PULP</span>
+    </div></div>
+
+    <section class="press" id="press">
+      <div class="sticky wrap">
+        <div class="label mono"><span>✱ The press</span><span>LMN-01 / Batch 2026.12</span></div>
+        <div class="steps">
+          <article class="step on"><div class="num">01</div><h2>Squeeze</h2><p>Ask anything. Lemon keeps answers short and to the point, and says so when it doesn't know.</p></article>
+          <article class="step"><div class="num">02</div><h2>Zest</h2><p>Code in Python, JavaScript and more, with real code blocks you can copy.</p></article>
+          <article class="step"><div class="num">03</div><h2>Pulp</h2><p>Lemon calls tools for facts it shouldn't guess: sums, searches, weather and time.</p></article>
+          <article class="step"><div class="num">04</div><h2>Think</h2><p>Switch to Lemon 1 Think and it works through the problem first, then answers.</p></article>
+        </div>
+        <div class="gauge" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+      </div>
+    </section>
+
+    <section class="wrap specs" id="specs">
+      <div class="copy">
+        <div class="mono">✱ Spec sheet</div>
+        <h2>Small glass.<br>Big squeeze.</h2>
+        <p>Lemon 1 is built to be light. It runs on one small CPU server with no GPU, so every answer is served fresh from our own kitchen.</p>
+      </div>
+      <div class="sheet">
+        <h3>AI Facts</h3>
+        <div class="serving"><span>Serving size</span><span>1 chat</span></div>
+        <dl>
+          <div class="r"><dt>Model</dt><dd>Lemon 1</dd></div>
+          <div class="r"><dt>Modes</dt><dd>Flash, Think</dd></div>
+          <div class="r"><dt>Skills</dt><dd>Chat, code, tools</dd></div>
+          <div class="r sub"><dt>Tool calls</dt><dd>Yes</dd></div>
+          <div class="r sub"><dt>Thinking</dt><dd>Optional</dd></div>
+          <div class="r"><dt>Memory</dt><dd>Under 1 GB</dd></div>
+          <div class="r"><dt>Hardware</dt><dd>One 2-core CPU</dd></div>
+          <div class="r"><dt>Made by</dt><dd>Yixuan</dd></div>
+        </dl>
+        <div class="foot">
+          <p>Lemon can make mistakes. Check important facts. Contains no added sugar.</p>
+          <div class="barcode" aria-hidden="true" id="barcode"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap grab">
+      <h2>Grab a<br><span class="outline">glass</span></h2>
+      <a class="btn" href="chat.html">Open Lemon <span class="sep"></span> Free</a>
+    </section>
+  </main>
+
+  <footer><div class="wrap mono"><span>Lemon! by Yixuan</span><span>Batch LMN-01 / 2026</span></div></footer>
+
+  <script type="module" src="js/landing.js"></script>
+</body>
+</html>

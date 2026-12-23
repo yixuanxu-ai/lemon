@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>Chat with Lemon</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/chat.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="side" id="side" aria-label="Chats">
+      <a class="logo" href="./" aria-label="Lemon home"><b>LEMON</b><i>!</i></a>
+      <button class="new" id="new" type="button"><span aria-hidden="true">＋</span> New chat</button>
+      <div class="mono side-label">Recent</div>
+      <ul class="history" id="history"></ul>
+      <div class="status mono" id="status"><span class="dot"></span><span class="txt">Checking the kitchen…</span></div>
+    </aside>
+
+    <main class="main">
+      <header class="top">
+        <button class="icon menu" id="menu" type="button" aria-label="Show chats" aria-controls="side" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        </button>
+        <div class="mono crumb" id="crumb">LMN-01 / New chat</div>
+      </header>
+
+      <section class="thread" id="thread" aria-live="polite">
+        <div class="empty" id="empty">
+          <div class="cup" aria-hidden="true"></div>
+          <h1>What are we<br><span class="outline">squeezing</span> today?</h1>
+          <div class="chips" id="chips">
+            <button type="button">Explain recursion like I'm five</button>
+            <button type="button">Write a JS debounce function</button>
+            <button type="button">What's 17.5% of 2,340?</button>
+            <button type="button">Plan a lemonade stand budget</button>
+          </div>
+        </div>
+      </section>
+
+      <form class="composer" id="composer" autocomplete="off">
+        <label class="sr" for="input">Message Lemon</label>
+        <textarea id="input" rows="1" placeholder="Ask Lemon anything…" enterkeyhint="send"></textarea>
+        <div class="bar">
+          <div class="picker">
+            <button type="button" class="model" id="model" aria-haspopup="listbox" aria-expanded="false">
+              <span class="swatch" aria-hidden="true"></span><span id="model-name">Lemon 1</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <ul class="menu-list" id="model-list" role="listbox" aria-label="Model" hidden></ul>
+          </div>
+          <span class="hint mono">Enter to send</span>
+          <button class="send" id="send" type="submit" aria-label="Send">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </form>
+      <p class="fine">Lemon can make mistakes. Check important facts.</p>
+    </main>
+  </div>
+  <script type="module" src="js/chat.js"></script>
+</body>
+</html>
