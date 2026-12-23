@@ -6,9 +6,10 @@
 //   LEMON_OLLAMA           Ollama base URL serving the model (default http://127.0.0.1:11434)
 //   LEMON_MODEL            model name inside Ollama (default lemon-1)
 //   LEMON_ALLOWED_ORIGINS  sites allowed to call /api from elsewhere, e.g. https://you.github.io (comma separated)
+//   LEMON_COLLECT_DIR      where chats from people who allowed collection are saved (default ./data/collected)
 // The browser only ever sees Lemon model ids; the backend model name stays on the server.
 import { createServer } from "node:http";
-import { readFile, stat } from "node:fs/promises";
+import { appendFile, mkdir, readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -19,6 +20,9 @@ const HOST = process.env.HOST || "127.0.0.1";
 const OLLAMA = (process.env.LEMON_OLLAMA || "http://127.0.0.1:11434").replace(/\/+$/, "");
 const BACKEND_MODEL = process.env.LEMON_MODEL || "lemon-1";
 const ALLOWED = (process.env.LEMON_ALLOWED_ORIGINS || "").split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean);
+
+const COLLECT_DIR = process.env.LEMON_COLLECT_DIR || join(HERE, "data", "collected");
+const STARTED = Date.now();
 
 const MODELS = [{ id: "lemon-1", name: "Lemon 1", blurb: "Our flagship model for chat, code and tools" }];
 
@@ -117,6 +121,8 @@ async function chat(req, res) {
       tokens += second.tokens;
     }
     write({ done: true, ms: Date.now() - t0, tokens: tokens || thinkTokens, thinkMs: cfg.think && thinking ? (thinkEnd || Date.now()) - t0 : 0 });
+    // Only when the person left collection on (the chat's notice): save the exchange, with no IP or other identifiers.
+    if (body.collect === true && content.trim()) saveExchange({ at: new Date().toISOString(), effort: body.effort || "medium", messages, thinking, reply: content });
   } catch (e) {
     if (!ctrl.signal.aborted) {
       const offline = /fetch failed|ECONNREFUSED|backend 404/.test(String(e?.cause?.code || e?.message || e));
@@ -126,12 +132,35 @@ async function chat(req, res) {
   res.end();
 }
 
-async function health(res) {
+async function saveExchange(row) {
+  try {
+    await mkdir(COLLECT_DIR, { recursive: true });
+    await appendFile(join(COLLECT_DIR, `${row.at.slice(0, 10)}.jsonl`), JSON.stringify(row) + "\n");
+  } catch (e) { console.error("collect:", e?.message || e); }
+}
+
+// Health: is the model backend up, and is Lemon 1 loaded on it? Checked once a minute; the last 90 results are kept for /status.
+async function probe() {
+  const t = Date.now();
   try {
     const r = await fetch(`${OLLAMA}/api/tags`, { signal: AbortSignal.timeout(2500) });
     const tags = r.ok ? (await r.json()).models || [] : [];
-    send(res, 200, { online: tags.some((t) => t.name === BACKEND_MODEL || t.name === `${BACKEND_MODEL}:latest`) });
-  } catch { send(res, 200, { online: false }); }
+    const model = tags.some((m) => m.name === BACKEND_MODEL || m.name === `${BACKEND_MODEL}:latest`);
+    return { at: t, backend: r.ok, model, ms: Date.now() - t };
+  } catch { return { at: t, backend: false, model: false, ms: Date.now() - t }; }
+}
+const HISTORY = [];
+async function record() { HISTORY.push(await probe()); if (HISTORY.length > 90) HISTORY.shift(); }
+record(); setInterval(record, 60_000).unref();
+
+async function health(res) {
+  const now = await probe();
+  send(res, 200, { online: now.model });
+}
+
+async function status(res) {
+  const now = await probe();
+  send(res, 200, { now, history: HISTORY, uptimeS: Math.round((Date.now() - STARTED) / 1000), models: MODELS.map((m) => m.name) });
 }
 
 async function serveFile(res, path) {
@@ -157,8 +186,9 @@ createServer(async (req, res) => {
   if (req.method === "POST" && p === "/api/chat") return chat(req, res);
   if (req.method === "GET" && p === "/api/models") return send(res, 200, { models: MODELS });
   if (req.method === "GET" && p === "/api/health") return health(res);
+  if (req.method === "GET" && p === "/api/status") return status(res);
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: "method not allowed" });
-  const route = p === "/" ? "/index.html" : p === "/chat" || p === "/chat/" ? "/chat.html" : p === "/blog" || p === "/blog/" ? "/blog.html" : p;
+  const route = p === "/" ? "/index.html" : p === "/chat" || p === "/chat/" ? "/chat.html" : p === "/blog" || p === "/blog/" ? "/blog.html" : p === "/login" || p === "/login/" ? "/login.html" : p === "/status" || p === "/status/" ? "/status.html" : p;
   const file = normalize(join(PUBLIC, route));
   if (!file.startsWith(PUBLIC)) return send(res, 403, "Forbidden", "text/plain");
   return serveFile(res, file);

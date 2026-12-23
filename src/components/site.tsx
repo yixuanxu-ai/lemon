@@ -28,8 +28,12 @@ export function SiteFooter() {
   return (
     <footer className="bg-ink text-paper">
       <div className={cn("frame flex flex-wrap items-center justify-between gap-4 border-white/10 py-8 text-[14px]", PAD)}>
-        <Logo className="!text-paper" />
-        <span className="text-paper/50">© 2026 Lemon · by Yixuan</span>
+        <Logo variant="mono" className="!text-paper" />
+        <span className="flex items-center gap-6 text-paper/50">
+          <a href="blog.html" className="no-underline hover:text-paper">Blog</a>
+          <a href="status.html" className="no-underline hover:text-paper">Status</a>
+          <span>© 2026 Lemon · by Yixuan</span>
+        </span>
       </div>
     </footer>
   )

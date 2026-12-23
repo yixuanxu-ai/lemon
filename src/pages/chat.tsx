@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Check, ChevronRight, Copy, Menu, PanelLeft, RotateCcw, SquarePen, Trash2 } from "lucide-react"
+import { Check, ChevronRight, Copy, Menu, PanelLeft, RotateCcw, Sparkles, SquarePen, Trash2 } from "lucide-react"
 
 import { Logo } from "@/components/brand"
 import { Composer } from "@/components/composer"
+import { ConsentDialog } from "@/components/consent"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { DEFAULT_MODELS, fetchModels, fetchOnline, streamChat, type Effort, type Model, type Msg } from "@/lib/api"
+import { DEFAULT_MODELS, fetchModels, streamChat, type Effort, type Model, type Msg } from "@/lib/api"
 import { markdown } from "@/lib/markdown"
 import { cn } from "@/lib/utils"
 
@@ -66,6 +67,17 @@ function Sidebar({ chats, current, onNew, onOpen, onDelete, onClose }: {
           </div>
         ))}
       </ScrollArea>
+      <div className="grid gap-2 border-t border-sidebar-border p-3">
+        <a href="login.html?next=upgrade" className="btn-lemon !h-10 justify-center no-underline"><Sparkles className="size-4" /> Upgrade</a>
+        <div className="bg-panel p-3 shadow-[0_0_0_1px_var(--ink)]">
+          <p className="text-[14px] font-medium">Log in to keep your chats</p>
+          <p className="mt-0.5 text-[13px] leading-snug text-dim">Right now they're saved on this device only.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <a href="login.html" className="btn-ink !h-9 justify-center !px-3 !text-[14px] no-underline">Log in</a>
+            <a href="login.html#signup" className="btn-line !h-9 justify-center !px-3 !text-[14px] no-underline">Sign up</a>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
@@ -137,7 +149,6 @@ export default function ChatPage() {
   const [effort, setEffort] = useState<Effort>(savedEffort)
   const [input, setInput] = useState("")
   const [busy, setBusy] = useState<AbortController | null>(null)
-  const [online, setOnline] = useState<boolean | null>(null)
   const [sheet, setSheet] = useState(false)
   const [side, setSide] = useState(true)
   const scroller = useRef<HTMLDivElement>(null)
@@ -149,10 +160,6 @@ export default function ChatPage() {
   useEffect(() => { localStorage.setItem("lemon.effort", effort) }, [effort])
   useEffect(() => {
     fetchModels().then(setModels)
-    const tick = () => fetchOnline().then(setOnline)
-    tick()
-    const id = setInterval(tick, 30000)
-    return () => clearInterval(id)
   }, [])
 
   // Arriving from the landing page's ask box: chat.html?effort=high&q=...
@@ -265,6 +272,7 @@ export default function ChatPage() {
 
   return (
     <TooltipProvider>
+      <ConsentDialog />
       <div className="flex h-dvh bg-background">
         {side && (
           <aside className="hidden w-[260px] shrink-0 bg-sidebar md:block">
@@ -290,7 +298,6 @@ export default function ChatPage() {
             )}
             <span className="truncate px-2 text-[14px] text-muted-foreground">{current?.title}</span>
             <Button variant="ghost" size="icon" className="ml-auto rounded-lg text-muted-foreground md:hidden" aria-label="New chat" onClick={newChat}><SquarePen /></Button>
-            {online === false && <span className="ml-auto hidden px-3 text-[13px] text-muted-foreground md:block">Lemon is offline</span>}
           </header>
 
           {empty ? (

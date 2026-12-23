@@ -1,6 +1,6 @@
 /* Blog posts. Each block is a paragraph, a "## heading", or a "- " list (lines joined by \n). Newest first. */
 
-export type Post = { slug: string; date: string; tag: string; title: string; excerpt: string; body: string[] }
+export type Post = { slug: string; date: string; tag: string; title: string; excerpt: string; body: string[]; cover?: "launch" }
 
 export const POSTS: Post[] = [
   {
@@ -8,6 +8,7 @@ export const POSTS: Post[] = [
     date: "Dec 23, 2026",
     tag: "Announcement",
     title: "Introducing Lemon 1",
+    cover: "launch",
     excerpt: "Our first reasoning model: chat, code and tools, with reasoning effort you set for every message.",
     body: [
       "Today we're releasing Lemon 1, our first reasoning model. It's built for three things: conversation, writing code, and using tools when an answer shouldn't be guessed.",

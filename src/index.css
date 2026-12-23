@@ -162,4 +162,21 @@
 @keyframes glow-a { to { transform: translate(22vw, -4vh) scale(1.15); } }
 @keyframes glow-b { to { transform: translate(-18vw, -6vh) scale(.9); } }
 @keyframes glow-c { to { transform: translate(-20vw, -2vh) scale(1.2); } }
-@media (prefers-reduced-motion: reduce) { .chat-glow span { animation: none; } }
+/* blog cover: the chat gradient, sized to its box instead of the viewport */
+.cover-glow { position: absolute; inset: auto 0 0 0; height: 70%; pointer-events: none; filter: blur(48px) saturate(1.15);
+  -webkit-mask-image: linear-gradient(transparent, #000 55%); mask-image: linear-gradient(transparent, #000 55%); }
+.cover-glow span { position: absolute; bottom: -45%; width: 55%; height: 80%; border-radius: 50% !important; opacity: .55; }
+.cover-glow span:nth-child(1) { left: -8%; background: var(--lemon); animation: cover-a 18s ease-in-out infinite alternate; }
+.cover-glow span:nth-child(2) { left: 24%; background: #9fd4a9; animation: cover-b 22s ease-in-out infinite alternate; }
+.cover-glow span:nth-child(3) { right: -10%; background: #ffc46b; animation: cover-c 26s ease-in-out infinite alternate; }
+@keyframes cover-a { to { transform: translate(40%, -8%) scale(1.15); } }
+@keyframes cover-b { to { transform: translate(-35%, -10%) scale(.9); } }
+@keyframes cover-c { to { transform: translate(-38%, -4%) scale(1.2); } }
+/* consent pop-up: the chat gradient filling its right-hand panel */
+.consent-glow { overflow: hidden; background: #fffdf6; isolation: isolate; }
+.consent-glow::after { content: ""; position: absolute; inset: 0; backdrop-filter: blur(40px); z-index: 1; }
+.consent-glow span { position: absolute; width: 90%; height: 70%; border-radius: 50% !important; opacity: .8; }
+.consent-glow span:nth-child(1) { left: -20%; top: -10%; background: var(--lemon); animation: cover-a 14s ease-in-out infinite alternate; }
+.consent-glow span:nth-child(2) { right: -25%; top: 25%; background: #9fd4a9; animation: cover-b 17s ease-in-out infinite alternate; }
+.consent-glow span:nth-child(3) { left: 0; bottom: -25%; background: #ffc46b; animation: cover-c 20s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .consent-glow span, .chat-glow span, .cover-glow span { animation: none; } }

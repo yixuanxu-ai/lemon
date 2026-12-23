@@ -117,7 +117,8 @@ const ICONS: Record<string, string[]> = {
 
 export const icon = (name: keyof typeof ICONS): Grid => ICONS[name].map((r) => r.split(""))
 
-export function Sprite({ grid, scale = 4, className, title }: { grid: Grid; scale?: number; className?: string; title?: string }) {
+/** fill: draw every pixel in one colour (e.g. "currentColor") for a flat silhouette. */
+export function Sprite({ grid, scale = 4, className, title, fill }: { grid: Grid; scale?: number; className?: string; title?: string; fill?: string }) {
   const h = grid.length, w = grid[0].length
   const rects: React.ReactElement[] = []
   grid.forEach((row, y) => {
@@ -126,8 +127,8 @@ export function Sprite({ grid, scale = 4, className, title }: { grid: Grid; scal
       const c = row[x]
       if (c === ".") { x++; continue }
       let run = 1
-      while (x + run < w && row[x + run] === c) run++
-      rects.push(<rect key={`${x}-${y}`} x={x} y={y} width={run} height={1} fill={PAL[c] ?? c} />)
+      while (x + run < w && row[x + run] !== "." && (fill || row[x + run] === c)) run++
+      rects.push(<rect key={`${x}-${y}`} x={x} y={y} width={run} height={1} fill={fill ?? PAL[c] ?? c} />)
       x += run
     }
   })

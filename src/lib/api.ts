@@ -55,7 +55,7 @@ export async function streamChat(model: string, effort: Effort, messages: { role
   const r = await fetch(`${await apiBase()}/api/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ model, effort, messages }),
+    body: JSON.stringify({ model, effort, messages, collect: localStorage.getItem("lemon.consent") === "allow" }),
     signal,
   })
   if (!r.ok || !r.body) throw new Error(`http ${r.status}`)
@@ -72,5 +72,17 @@ export async function streamChat(model: string, effort: Effort, messages: { role
       buf = buf.slice(i + 1)
       if (line) onEvent(JSON.parse(line))
     }
+  }
+}
+
+export type Probe = { at: number; backend: boolean; model: boolean; ms: number }
+export type Status = { now: Probe; history: Probe[]; uptimeS: number; models: string[] }
+
+export async function fetchStatus(): Promise<Status | null> {
+  try {
+    const r = await fetch(`${await apiBase()}/api/status`, { cache: "no-store" })
+    return r.ok ? await r.json() : null
+  } catch {
+    return null
   }
 }
