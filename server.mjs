@@ -6,6 +6,7 @@
 //   LEMON_OLLAMA           Ollama base URL serving the model (default http://127.0.0.1:11434)
 //   LEMON_MODEL            Ollama tag behind "Lemon 1" (default lemon-1)
 //   QWEN_MODEL             Ollama tag behind "Qwen3 0.6B" (default qwen3:0.6b)
+//   LEMON_MODELS           comma-separated model ids to offer (default: every model that is installed)
 //   QWEN_SYSTEM            Qwen's system prompt; set it empty for none (default: a one-line language hint)
 //   LEMON_ALLOWED_ORIGINS  sites allowed to call /api from elsewhere, e.g. https://you.github.io (comma separated)
 //   LEMON_KEY_SIGNUPS      on/off: whether the dev console can create API keys (default on)
@@ -40,6 +41,9 @@ const ALL_MODELS = [
     // Qwen's recommended sampling for Qwen3: one set when thinking, another when answering directly.
     sampling: { think: { temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0 }, direct: { temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0 } } },
 ];
+// LEMON_MODELS (comma-separated ids) limits which models this server offers at all, e.g. LEMON_MODELS=lemon-1 for public hosting.
+const ENABLED = (process.env.LEMON_MODELS || "").split(",").map((x) => x.trim()).filter(Boolean);
+if (ENABLED.length) ALL_MODELS.splice(0, ALL_MODELS.length, ...ALL_MODELS.filter((m) => ENABLED.includes(m.id)));
 const installed = new Set();                       // ids of models whose backend tag is in Ollama right now
 const MODELS = { list: () => ALL_MODELS.filter((m) => installed.has(m.id)), find: (id) => ALL_MODELS.find((m) => m.id === id && installed.has(m.id)) };
 const publicModel = ({ id, name, blurb }) => ({ id, name, blurb });
