@@ -20,7 +20,7 @@ const OLLAMA = (process.env.LEMON_OLLAMA || "http://127.0.0.1:11434").replace(/\
 const BACKEND_MODEL = process.env.LEMON_MODEL || "lemon-1";
 const ALLOWED = (process.env.LEMON_ALLOWED_ORIGINS || "").split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean);
 
-const MODELS = [{ id: "lemon-1", name: "Lemon 1", blurb: "Fast, small assistant for chat, code and tools" }];
+const MODELS = [{ id: "lemon-1", name: "Lemon 1", blurb: "Our flagship model for chat, code and tools" }];
 
 // Reasoning effort. Low answers directly; medium and high think first, within a token budget.
 // The system line also tells the model the effort, so a model trained on effort-tagged data can follow it on its own.

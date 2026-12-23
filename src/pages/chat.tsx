@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup,
-  DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
@@ -151,22 +151,29 @@ function ModelPicker({ models, model, setModel, effort, setEffort }: {
         <DropdownMenuLabel className="px-2 py-1.5 text-[12px] font-normal text-muted-foreground">Model</DropdownMenuLabel>
         {models.map((m) => (
           <DropdownMenuItem key={m.id} onSelect={() => setModel(m.id)} className="rounded-lg px-2 py-1.5 text-[14px]">
-            <span className="flex-1">{m.name}</span>
+            <span className="flex flex-1 flex-col"><span>{m.name}</span><span className="text-[12px] text-muted-foreground">{m.blurb}</span></span>
             {m.id === model && <Check className="size-4" />}
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="px-2 py-1.5 text-[12px] font-normal text-muted-foreground">Reasoning effort</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={effort} onValueChange={(v) => setEffort(v as Effort)}>
-          {EFFORTS.map((e) => (
-            <DropdownMenuRadioItem key={e.id} value={e.id} onSelect={(ev) => ev.preventDefault()} className="rounded-lg py-1.5 text-[14px]">
-              <span className="flex flex-col">
-                <span>{e.name}</span>
-                <span className="text-[12px] text-muted-foreground">{e.blurb}</span>
-              </span>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger className="rounded-lg px-2 py-1.5 text-[14px]">
+            <span className="flex-1">Reasoning effort</span>
+            <span className="text-muted-foreground">{eff.name}</span>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent sideOffset={6} className="w-56 rounded-xl p-1">
+            <DropdownMenuRadioGroup value={effort} onValueChange={(v) => setEffort(v as Effort)}>
+              {EFFORTS.map((e) => (
+                <DropdownMenuRadioItem key={e.id} value={e.id} className="rounded-lg py-1.5 text-[14px]">
+                  <span className="flex flex-col">
+                    <span>{e.name}</span>
+                    <span className="text-[12px] text-muted-foreground">{e.blurb}</span>
+                  </span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
       </DropdownMenuContent>
     </DropdownMenu>
   )

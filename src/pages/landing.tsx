@@ -6,26 +6,26 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 
 const CAPABILITIES = [
-  { icon: MessageSquare, title: "Chat", text: "Everyday questions, writing help and clear explanations, in plain language." },
-  { icon: Code2, title: "Code", text: "Python, JavaScript and more, in real code blocks you can copy into your editor." },
-  { icon: Wrench, title: "Tools", text: "For facts it shouldn't guess, Lemon calls a tool: a calculator, search, weather or the time." },
-  { icon: Gauge, title: "Reasoning effort", text: "Choose how long Lemon thinks before it answers, from instant to careful." },
+  { icon: MessageSquare, title: "Conversation", text: "Clear, direct answers and writing help, with the context of the whole conversation." },
+  { icon: Code2, title: "Coding", text: "Writes, explains and debugs code across Python, JavaScript and more." },
+  { icon: Wrench, title: "Tool use", text: "Calls tools when it needs facts or exact math, instead of guessing." },
+  { icon: Gauge, title: "Adjustable reasoning", text: "Set how long Lemon thinks before it answers, from instant replies to deliberate reasoning." },
 ]
 
 const EFFORTS = [
-  { name: "Low", bars: 1, text: "Answers right away. Best for quick questions and chat." },
-  { name: "Medium", bars: 2, text: "Thinks briefly first. A good default for most things." },
-  { name: "High", bars: 3, text: "Works the problem through and checks itself. Slower, more careful." },
+  { name: "Low", bars: 1, text: "Responds immediately. Best for conversation and quick questions." },
+  { name: "Medium", bars: 2, text: "Reasons briefly before answering. The default for most tasks." },
+  { name: "High", bars: 3, text: "Reasons at length and checks its work. For math, logic and hard problems." },
 ]
 
 const SPECS = [
   ["Model", "Lemon 1"],
-  ["Skills", "Chat, code, tool calls"],
+  ["Input", "Text"],
+  ["Output", "Text"],
   ["Reasoning effort", "Low, medium, high"],
-  ["Tools", "Calculator, search, weather, time"],
-  ["Memory", "Under 1 GB"],
-  ["Hardware", "One 2-core CPU, no GPU"],
-  ["Built by", "Yixuan"],
+  ["Tool use", "Supported"],
+  ["Developer", "Yixuan"],
+  ["Availability", "Lemon chat"],
 ]
 
 function Header() {
@@ -34,7 +34,7 @@ function Header() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
         <Logo />
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-          {[["Overview", "#overview"], ["Capabilities", "#capabilities"], ["Reasoning", "#reasoning"], ["Specs", "#specs"]].map(([l, h]) => (
+          {[["Overview", "#overview"], ["Capabilities", "#capabilities"], ["Reasoning", "#reasoning"], ["Model details", "#specs"]].map(([l, h]) => (
             <Button key={h} variant="ghost" size="sm" asChild className="rounded-full px-3 text-[14px] text-muted-foreground hover:text-foreground">
               <a href={h}>{l}</a>
             </Button>
@@ -56,12 +56,12 @@ function Preview() {
         <div className="flex justify-end">
           <div className="max-w-[80%] rounded-[20px] rounded-br-md bg-secondary px-4 py-2.5 text-[15px]">What's 17.5% of 2,340, and is that more than 400?</div>
         </div>
-        <div className="mt-5 text-[13px] text-muted-foreground">Thought for 2 seconds</div>
+        <div className="mt-5 text-[13px] text-muted-foreground">Thought for 2s</div>
         <div className="mt-2 font-mono text-[12.5px] text-muted-foreground">calculator(“2340 * 0.175”) → 409.5</div>
         <p className="mt-3 text-[15px] leading-7">17.5% of 2,340 is <strong className="font-semibold">409.5</strong>, so yes, it's a little more than 400, by 9.5.</p>
         <div className="mt-6 flex items-center gap-2 rounded-full border border-border px-2 py-1.5 pl-4">
-          <span className="flex-1 text-[14px] text-muted-foreground">Message Lemon…</span>
-          <span className="hidden items-center gap-1 rounded-full border border-border px-3 py-1 text-[12px] sm:flex">Medium <ChevronDown className="size-3" /></span>
+          <span className="flex-1 text-[14px] text-muted-foreground">Ask anything</span>
+          <span className="hidden items-center gap-1.5 px-2 text-[13px] sm:flex"><span className="font-medium">Lemon 1</span><span className="text-muted-foreground">Medium</span><ChevronDown className="size-3 text-muted-foreground" /></span>
           <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground"><ArrowUp className="size-4" /></span>
         </div>
       </div>
@@ -76,9 +76,9 @@ export default function Landing() {
       <main>
         <section id="overview" className="mx-auto max-w-7xl px-6 pt-20 pb-16 text-center md:pt-32">
           <p className="text-[14px] font-medium text-muted-foreground">Introducing Lemon 1</p>
-          <h1 className="mx-auto mt-5 max-w-4xl text-5xl font-medium tracking-[-0.045em] text-balance md:text-7xl">A small assistant that thinks as long as you need.</h1>
+          <h1 className="mx-auto mt-5 max-w-4xl text-5xl font-medium tracking-[-0.045em] text-balance md:text-7xl">Lemon 1 thinks before it answers.</h1>
           <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
-            Lemon 1 chats, writes code and calls tools, with a reasoning effort you control. It runs on one small server.
+            Our first reasoning model. Built for conversation, code and tool use, with reasoning effort you control.
           </p>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <Button asChild className="h-11 rounded-full px-6 text-[15px]">
@@ -97,8 +97,8 @@ export default function Landing() {
         <section id="capabilities" className="mx-auto max-w-7xl px-6 py-20">
           <div className="grid gap-10 md:grid-cols-[1fr_2fr]">
             <div>
-              <h2 className="text-3xl font-medium tracking-[-0.035em] md:text-4xl">What Lemon can do</h2>
-              <p className="mt-4 max-w-sm text-muted-foreground">Built for the everyday: quick answers, working code and the facts it should look up rather than guess.</p>
+              <h2 className="text-3xl font-medium tracking-[-0.035em] md:text-4xl">Capabilities</h2>
+              <p className="mt-4 max-w-sm text-muted-foreground">One model for everyday questions, real code and tasks that need tools.</p>
             </div>
             <div className="grid gap-px overflow-hidden rounded-3xl border border-border bg-border sm:grid-cols-2">
               {CAPABILITIES.map((c) => (
@@ -115,7 +115,7 @@ export default function Landing() {
         <section id="reasoning" className="bg-primary text-primary-foreground">
           <div className="mx-auto max-w-7xl px-6 py-24 md:py-32">
             <p className="text-[14px] font-medium text-primary-foreground/60">Reasoning effort</p>
-            <h2 className="mt-4 max-w-3xl text-4xl font-medium tracking-[-0.04em] text-balance md:text-6xl">Fast when it can be. Careful when it counts.</h2>
+            <h2 className="mt-4 max-w-3xl text-4xl font-medium tracking-[-0.04em] text-balance md:text-6xl">More thinking when it matters.</h2>
             <div className="mt-16 grid gap-4 md:grid-cols-3">
               {EFFORTS.map((e) => (
                 <Card key={e.name} className="rounded-3xl border-white/12 bg-white/[0.04] text-primary-foreground ring-0">
@@ -137,8 +137,8 @@ export default function Landing() {
         <section id="specs" className="mx-auto max-w-7xl px-6 py-24 md:py-32">
           <div className="grid gap-10 md:grid-cols-[1fr_2fr]">
             <div>
-              <h2 className="text-3xl font-medium tracking-[-0.035em] md:text-4xl">Specs</h2>
-              <p className="mt-4 max-w-sm text-muted-foreground">Lemon 1 is built to be light. Every answer comes straight from one small CPU server.</p>
+              <h2 className="text-3xl font-medium tracking-[-0.035em] md:text-4xl">Model details</h2>
+              <p className="mt-4 max-w-sm text-muted-foreground">Lemon 1 is available today in Lemon chat.</p>
             </div>
             <dl>
               {SPECS.map(([k, v], i) => (
@@ -167,7 +167,7 @@ export default function Landing() {
           <div><Logo /></div>
           {[
             ["Product", [["Try Lemon", "chat.html"], ["Capabilities", "#capabilities"]]],
-            ["Model", [["Reasoning effort", "#reasoning"], ["Specs", "#specs"]]],
+            ["Model", [["Reasoning effort", "#reasoning"], ["Model details", "#specs"]]],
           ].map(([h, links]) => (
             <div key={h as string}>
               <div className="text-[14px] font-medium">{h as string}</div>

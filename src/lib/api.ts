@@ -5,12 +5,12 @@ export type Model = { id: string; name: string; blurb: string }
 export type Effort = "low" | "medium" | "high"
 export type Msg = { role: Role; content: string; model?: string; effort?: Effort; think?: string; error?: string; ms?: number; tokens?: number; thinkMs?: number }
 
-export const DEFAULT_MODELS: Model[] = [{ id: "lemon-1", name: "Lemon 1", blurb: "Fast, small assistant for chat, code and tools" }]
+export const DEFAULT_MODELS: Model[] = [{ id: "lemon-1", name: "Lemon 1", blurb: "Our flagship model for chat, code and tools" }]
 
 export const EFFORTS: { id: Effort; name: string; blurb: string }[] = [
   { id: "low", name: "Low", blurb: "Answers right away" },
   { id: "medium", name: "Medium", blurb: "Thinks briefly first" },
-  { id: "high", name: "High", blurb: "Thinks it through, slower" },
+  { id: "high", name: "High", blurb: "Thinks deeply on hard problems" },
 ]
 
 let base: string | null = null
