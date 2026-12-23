@@ -30,11 +30,16 @@ const STARTED = Date.now();
 // Every model the server knows. Only those whose Ollama tag is installed are offered (see probe()).
 const ALL_MODELS = [
   { id: "lemon-1", name: "Lemon 1", blurb: "Our flagship model for chat, code and tools", backend: process.env.LEMON_MODEL || "lemon-1", owner: "lemon" },
-  { id: "qwen3-0.6b", name: "Qwen3 0.6B", blurb: "Open-weight model from Qwen", backend: process.env.QWEN_MODEL || "qwen3:0.6b", owner: "qwen" },
+  { id: "qwen3-0.6b", name: "Qwen3 0.6B", blurb: "Open-weight model from Qwen", backend: process.env.QWEN_MODEL || "qwen3:0.6b", owner: "qwen",
+    // Qwen's recommended sampling for Qwen3: one set when thinking, another when answering directly.
+    sampling: { think: { temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0 }, direct: { temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0 } } },
 ];
 const installed = new Set();                       // ids of models whose backend tag is in Ollama right now
 const MODELS = { list: () => ALL_MODELS.filter((m) => installed.has(m.id)), find: (id) => ALL_MODELS.find((m) => m.id === id && installed.has(m.id)) };
 const publicModel = ({ id, name, blurb }) => ({ id, name, blurb });
+/** Sampling for a model: its own recommended settings if it has them, otherwise ours. */
+const DEFAULT_SAMPLING = { think: { temperature: 0.6, top_p: 0.9 }, direct: { temperature: 0.7, top_p: 0.9 } };
+export const samplingFor = (model, thinking) => (model.sampling ?? DEFAULT_SAMPLING)[thinking ? "think" : "direct"];
 
 // Reasoning effort. Low answers directly; medium and high think first, within a token budget.
 // The system line also tells the model the effort, so a model trained on effort-tagged data can follow it on its own.
@@ -107,7 +112,7 @@ async function chat(req, res) {
   res.on("close", () => ctrl.abort());
   const t0 = Date.now();
   const convo = [{ role: "system", content: cfg.system }, ...messages];
-  const opts = { temperature: cfg.think ? 0.6 : 0.7, top_p: 0.9 };
+  const opts = samplingFor(model, cfg.think);
   let thinking = "", content = "", thinkTokens = 0, thinkEnd = 0, tokens = 0;
 
   try {
@@ -127,7 +132,7 @@ async function chat(req, res) {
       const followUp = [...convo.slice(0, -1),
         { role: "user", content: `${messages.at(-1).content}\n\n[Your notes so far, for reference: ${notes}]\nGive your final answer now.` }];
       const second = await ollamaChat({ model: model.backend, messages: followUp, stream: true, think: false, keep_alive: "30m",
-        options: { ...opts, num_predict: cfg.answer } }, ctrl.signal, (m) => { if (m.content) { content += m.content; write({ text: m.content }); } });
+        options: { ...samplingFor(model, false), num_predict: cfg.answer } }, ctrl.signal, (m) => { if (m.content) { content += m.content; write({ text: m.content }); } });
       tokens += second.tokens;
     }
     write({ done: true, ms: Date.now() - t0, tokens: tokens || thinkTokens, thinkMs: cfg.think && thinking ? (thinkEnd || Date.now()) - t0 : 0 });
@@ -215,7 +220,7 @@ async function serveFile(res, path) {
   } catch { send(res, 404, "Not found", "text/plain"); }
 }
 
-const openai = createOpenAI({ OLLAMA, MODELS, EFFORT, DATA: join(HERE, "data"), readBody });
+const openai = createOpenAI({ OLLAMA, MODELS, EFFORT, samplingFor, DATA: join(HERE, "data"), readBody });
 
 createServer(async (req, res) => {
   const path = new URL(req.url, "http://x").pathname;

@@ -24,8 +24,8 @@ export default function Playground({ base, apiKey, seed, go }: { base: string; a
   const [models, setModels] = useState<string[]>(["lemon-1"])
   const [model, setModel] = useState("lemon-1")
   const [effort, setEffort] = useState<Effort>("medium")
-  const [temperature, setTemperature] = useState(0.7)
-  const [topP, setTopP] = useState(0.9)
+  const [temperature, setTemperature] = useState<number | null>(null)   // null: the model's recommended value
+  const [topP, setTopP] = useState<number | null>(null)
   const [maxTokens, setMaxTokens] = useState("")
   const [stop, setStop] = useState("")
   const [stream, setStream] = useState(true)
@@ -53,8 +53,8 @@ export default function Playground({ base, apiKey, seed, go }: { base: string; a
     const b = seed.body as Record<string, any>
     if (typeof b.model === "string") setModel(b.model)
     if (["low", "medium", "high"].includes(b.reasoning_effort)) setEffort(b.reasoning_effort)
-    if (typeof b.temperature === "number") setTemperature(b.temperature)
-    if (typeof b.top_p === "number") setTopP(b.top_p)
+    setTemperature(typeof b.temperature === "number" ? b.temperature : null)
+    setTopP(typeof b.top_p === "number" ? b.top_p : null)
     setMaxTokens(b.max_tokens ? String(b.max_tokens) : "")
     setStop(Array.isArray(b.stop) ? b.stop.join(", ") : "")
     setStream(!!b.stream)
@@ -75,8 +75,9 @@ export default function Playground({ base, apiKey, seed, go }: { base: string; a
         : r.role === "assistant" && r.tool_calls ? { role: "assistant", content: r.content || null, tool_calls: r.tool_calls }
         : { role: r.role, content: r.content }),
     ]
-    const b: Record<string, unknown> = { model, messages, reasoning_effort: effort, temperature }
-    if (topP !== 0.9) b.top_p = topP
+    const b: Record<string, unknown> = { model, messages, reasoning_effort: effort }
+    if (temperature != null) b.temperature = temperature
+    if (topP != null) b.top_p = topP
     if (maxTokens && Number(maxTokens) > 0) b.max_tokens = Number(maxTokens)
     const stops = stop.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 4)
     if (stops.length) b.stop = stops
@@ -148,8 +149,8 @@ export default function Playground({ base, apiKey, seed, go }: { base: string; a
             ))}
           </div>
         </div>
-        <Slider label="Temperature" value={temperature} set={setTemperature} min={0} max={2} step={0.1} />
-        <Slider label="Top P" value={topP} set={setTopP} min={0} max={1} step={0.05} />
+        <Slider label="Temperature" value={temperature} set={setTemperature} min={0} max={2} step={0.1} fallback={0.7} />
+        <Slider label="Top P" value={topP} set={setTopP} min={0} max={1} step={0.05} fallback={0.9} />
         <div>
           <Label htmlFor="pg-max" hint="optional">Max tokens</Label>
           <input id="pg-max" className={cn(field, "h-9")} inputMode="numeric" placeholder="Model default" value={maxTokens} onChange={(e) => setMaxTokens(e.target.value.replace(/\D/g, ""))} />
@@ -281,11 +282,15 @@ export default function Playground({ base, apiKey, seed, go }: { base: string; a
   )
 }
 
-function Slider({ label, value, set, min, max, step }: { label: string; value: number; set: (n: number) => void; min: number; max: number; step: number }) {
+/** A slider that starts on "Auto" (the model's recommended value, not sent) until it's moved. */
+function Slider({ label, value, set, min, max, step, fallback }: { label: string; value: number | null; set: (n: number | null) => void; min: number; max: number; step: number; fallback: number }) {
   return (
     <div>
-      <Label hint={<span className="font-mono text-[12px] text-ink">{value.toFixed(step < 0.1 ? 2 : 1)}</span>}>{label}</Label>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => set(Number(e.target.value))} className="w-full accent-[#15130e]" aria-label={label} />
+      <Label hint={value == null
+        ? <span className="text-[12px] text-dim">Auto</span>
+        : <span className="flex items-center gap-2"><span className="font-mono text-[12px] text-ink">{value.toFixed(step < 0.1 ? 2 : 1)}</span><button className="text-[11px] text-dim underline hover:text-ink" onClick={() => set(null)}>auto</button></span>}>{label}</Label>
+      <input type="range" min={min} max={max} step={step} value={value ?? fallback} onChange={(e) => set(Number(e.target.value))}
+        className={cn("w-full accent-[#15130e]", value == null && "opacity-40")} aria-label={label} />
     </div>
   )
 }

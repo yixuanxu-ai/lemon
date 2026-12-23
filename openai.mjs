@@ -7,7 +7,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export function createOpenAI({ OLLAMA, MODELS, EFFORT, DATA, readBody }) {
+export function createOpenAI({ OLLAMA, MODELS, EFFORT, samplingFor, DATA, readBody }) {
   const KEYS_FILE = join(DATA, "keys.json");
   const SIGNUPS = (process.env.LEMON_KEY_SIGNUPS || "on") !== "off";
   const PER_MIN = Number(process.env.LEMON_RATE_PER_MIN || 30);
@@ -199,7 +199,9 @@ export function createOpenAI({ OLLAMA, MODELS, EFFORT, DATA, readBody }) {
     if (body.tool_choice === "none") tools = undefined;
     const num = (v, lo, hi) => (typeof v === "number" && v >= lo && v <= hi ? v : undefined);
     const maxTokens = num(body.max_completion_tokens ?? body.max_tokens, 1, 8192);
-    const opts = { temperature: num(body.temperature, 0, 2) ?? 0.7, top_p: num(body.top_p, 0, 1) ?? 0.9 };
+    // The model's recommended sampling, with anything the caller set on top.
+    const base = samplingFor(model, EFFORT[effort].think);
+    const opts = { ...base, temperature: num(body.temperature, 0, 2) ?? base.temperature, top_p: num(body.top_p, 0, 1) ?? base.top_p };
     if (body.stop) opts.stop = Array.isArray(body.stop) ? body.stop.slice(0, 4) : [String(body.stop)];
     if (typeof body.seed === "number") opts.seed = body.seed;
 
