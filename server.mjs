@@ -32,8 +32,9 @@ const ALL_MODELS = [
   { id: "lemon-1", name: "Lemon 1", blurb: "Our flagship model for chat, code and tools", backend: process.env.LEMON_MODEL || "lemon-1", owner: "lemon", effortPrompt: true },
   { id: "qwen3-0.6b", name: "Qwen3 0.6B", blurb: "Open-weight model from Qwen", backend: process.env.QWEN_MODEL || "qwen3:0.6b", owner: "qwen",
     // Qwen isn't trained on our "Reasoning effort: …" system line (it makes it refuse short messages), so it doesn't get one.
-    // With no system prompt at all it answers "yo" in Spanish 7 times in 8; this line fixes that and keeps real Spanish in Spanish.
-    systemPrompt: "You are a helpful assistant. Reply in English unless the user clearly writes in another language; match casual messages with a short, casual reply.",
+    // With no system prompt it answers "yo" in Spanish 7 times in 8. Any longer prompt (e.g. "match casual messages…") makes it
+    // ask questions instead of doing tasks, so this is the one short line that fixes the language and keeps real Spanish Spanish.
+    systemPrompt: "The user writes in English unless their message is clearly in another language, in which case reply in that language.",
     // Qwen's recommended sampling for Qwen3: one set when thinking, another when answering directly.
     sampling: { think: { temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0 }, direct: { temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0 } } },
 ];
