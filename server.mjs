@@ -4,7 +4,8 @@
 //   PORT                   default 8787
 //   HOST                   bind address (default 127.0.0.1)
 //   LEMON_OLLAMA           Ollama base URL serving the model (default http://127.0.0.1:11434)
-//   LEMON_MODEL            model name inside Ollama (default lemon-1)
+//   LEMON_MODEL            Ollama tag behind "Lemon 1" (default lemon-1)
+//   QWEN_MODEL             Ollama tag behind "Qwen3 0.6B" (default qwen3:0.6b)
 //   LEMON_ALLOWED_ORIGINS  sites allowed to call /api from elsewhere, e.g. https://you.github.io (comma separated)
 //   LEMON_KEY_SIGNUPS      on/off: whether the dev console can create API keys (default on)
 //   LEMON_RATE_PER_MIN     /v1 requests per minute per API key (default 30)
@@ -21,13 +22,19 @@ const PUBLIC = join(HERE, "dist");
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || "127.0.0.1";
 const OLLAMA = (process.env.LEMON_OLLAMA || "http://127.0.0.1:11434").replace(/\/+$/, "");
-const BACKEND_MODEL = process.env.LEMON_MODEL || "lemon-1";
 const ALLOWED = (process.env.LEMON_ALLOWED_ORIGINS || "").split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean);
 
 const COLLECT_DIR = process.env.LEMON_COLLECT_DIR || join(HERE, "data", "collected");
 const STARTED = Date.now();
 
-const MODELS = [{ id: "lemon-1", name: "Lemon 1", blurb: "Our flagship model for chat, code and tools" }];
+// Every model the server knows. Only those whose Ollama tag is installed are offered (see probe()).
+const ALL_MODELS = [
+  { id: "lemon-1", name: "Lemon 1", blurb: "Our flagship model for chat, code and tools", backend: process.env.LEMON_MODEL || "lemon-1", owner: "lemon" },
+  { id: "qwen3-0.6b", name: "Qwen3 0.6B", blurb: "Open-weight model from Qwen", backend: process.env.QWEN_MODEL || "qwen3:0.6b", owner: "qwen" },
+];
+const installed = new Set();                       // ids of models whose backend tag is in Ollama right now
+const MODELS = { list: () => ALL_MODELS.filter((m) => installed.has(m.id)), find: (id) => ALL_MODELS.find((m) => m.id === id && installed.has(m.id)) };
+const publicModel = ({ id, name, blurb }) => ({ id, name, blurb });
 
 // Reasoning effort. Low answers directly; medium and high think first, within a token budget.
 // The system line also tells the model the effort, so a model trained on effort-tagged data can follow it on its own.
@@ -89,7 +96,7 @@ async function ollamaChat(body, signal, onChunk) {
 async function chat(req, res) {
   let body;
   try { body = await readBody(req); } catch { return send(res, 400, { error: "bad request" }); }
-  const model = MODELS.find((m) => m.id === (body.model || "lemon-1"));
+  const model = MODELS.find(body.model || "lemon-1") ?? (!body.model ? MODELS.list()[0] : undefined);
   const cfg = EFFORT[body.effort] || EFFORT.medium;
   const messages = cleanMessages(body.messages);
   if (!model || !messages) return send(res, 400, { error: "bad request" });
@@ -104,7 +111,7 @@ async function chat(req, res) {
   let thinking = "", content = "", thinkTokens = 0, thinkEnd = 0, tokens = 0;
 
   try {
-    const first = await ollamaChat({ model: BACKEND_MODEL, messages: convo, stream: true, think: cfg.think, keep_alive: "30m",
+    const first = await ollamaChat({ model: model.backend, messages: convo, stream: true, think: cfg.think, keep_alive: "30m",
       options: { ...opts, num_predict: cfg.budget + cfg.answer } }, ctrl.signal, (m) => {
       if (m.thinking) {
         thinking += m.thinking; thinkTokens++; write({ think: m.thinking });
@@ -119,7 +126,7 @@ async function chat(req, res) {
       const notes = thinking.slice(-4000);
       const followUp = [...convo.slice(0, -1),
         { role: "user", content: `${messages.at(-1).content}\n\n[Your notes so far, for reference: ${notes}]\nGive your final answer now.` }];
-      const second = await ollamaChat({ model: BACKEND_MODEL, messages: followUp, stream: true, think: false, keep_alive: "30m",
+      const second = await ollamaChat({ model: model.backend, messages: followUp, stream: true, think: false, keep_alive: "30m",
         options: { ...opts, num_predict: cfg.answer } }, ctrl.signal, (m) => { if (m.content) { content += m.content; write({ text: m.content }); } });
       tokens += second.tokens;
     }
@@ -149,10 +156,12 @@ async function title(req, res) {
   try { body = await readBody(req); } catch { return send(res, 400, { error: "bad request" }); }
   const text = typeof body.text === "string" ? body.text.trim().slice(0, 2000) : "";
   if (!text) return send(res, 400, { error: "bad request" });
+  const model = MODELS.find(body.model) ?? MODELS.list()[0];
+  if (!model) return send(res, 503, { error: "unavailable" });
   try {
     const r = await fetch(`${OLLAMA}/api/chat`, {
       method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(20000),
-      body: JSON.stringify({ model: BACKEND_MODEL, stream: false, think: false, keep_alive: "30m",
+      body: JSON.stringify({ model: model.backend, stream: false, think: false, keep_alive: "30m",
         messages: [{ role: "system", content: TITLE_SYSTEM }, { role: "user", content: text }],
         options: { temperature: 0.3, num_predict: 24 } }),
     });
@@ -177,8 +186,9 @@ async function probe() {
   try {
     const r = await fetch(`${OLLAMA}/api/tags`, { signal: AbortSignal.timeout(2500) });
     const tags = r.ok ? (await r.json()).models || [] : [];
-    const model = tags.some((m) => m.name === BACKEND_MODEL || m.name === `${BACKEND_MODEL}:latest`);
-    return { at: t, backend: r.ok, model, ms: Date.now() - t };
+    const has = (tag) => tags.some((m) => m.name === tag || m.name === `${tag}:latest`);
+    if (r.ok) { installed.clear(); for (const m of ALL_MODELS) if (has(m.backend)) installed.add(m.id); }
+    return { at: t, backend: r.ok, model: installed.size > 0, ms: Date.now() - t };
   } catch { return { at: t, backend: false, model: false, ms: Date.now() - t }; }
 }
 const HISTORY = [];
@@ -192,7 +202,7 @@ async function health(res) {
 
 async function status(res) {
   const now = await probe();
-  send(res, 200, { now, history: HISTORY, uptimeS: Math.round((Date.now() - STARTED) / 1000), models: MODELS.map((m) => m.name) });
+  send(res, 200, { now, history: HISTORY, uptimeS: Math.round((Date.now() - STARTED) / 1000), models: MODELS.list().map((m) => m.name) });
 }
 
 async function serveFile(res, path) {
@@ -205,7 +215,7 @@ async function serveFile(res, path) {
   } catch { send(res, 404, "Not found", "text/plain"); }
 }
 
-const openai = createOpenAI({ OLLAMA, BACKEND_MODEL, MODELS, EFFORT, DATA: join(HERE, "data"), readBody });
+const openai = createOpenAI({ OLLAMA, MODELS, EFFORT, DATA: join(HERE, "data"), readBody });
 
 createServer(async (req, res) => {
   const path = new URL(req.url, "http://x").pathname;
@@ -222,7 +232,7 @@ createServer(async (req, res) => {
   if (req.method === "POST" && p === "/api/chat") return chat(req, res);
   if (req.method === "POST" && p === "/api/title") return title(req, res);
   if (p === "/api/keys" || p.startsWith("/api/keys/")) return openai.keysRoute(req, res, p);
-  if (req.method === "GET" && p === "/api/models") return send(res, 200, { models: MODELS });
+  if (req.method === "GET" && p === "/api/models") return send(res, 200, { models: MODELS.list().map(publicModel) });
   if (req.method === "GET" && p === "/api/health") return health(res);
   if (req.method === "GET" && p === "/api/status") return status(res);
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: "method not allowed" });
@@ -230,4 +240,4 @@ createServer(async (req, res) => {
   const file = normalize(join(PUBLIC, route));
   if (!file.startsWith(PUBLIC)) return send(res, 403, "Forbidden", "text/plain");
   return serveFile(res, file);
-}).listen(PORT, HOST, () => console.log(`Lemon web on http://localhost:${PORT}  (backend ${OLLAMA}, model ${BACKEND_MODEL})`));
+}).listen(PORT, HOST, () => console.log(`Lemon web on http://localhost:${PORT}  (backend ${OLLAMA}; models ${ALL_MODELS.map((m) => `${m.id} -> ${m.backend}`).join(", ")})`));

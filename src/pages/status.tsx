@@ -86,7 +86,7 @@ export default function StatusPage() {
             <Row name="Website" note="This site and chat interface." state="up" history={[]} />
             <Row name="API" note="Receives chat requests from the website." state={api} history={[]} />
             <Row name="Model server" note="Runs the models." state={backend} history={history} pick={(p) => p.backend} />
-            <Row name="Lemon 1" note={!s ? "Our flagship model." : s.now.model ? `Loaded and ready to answer. The model server responded in ${s.now.ms} ms.` : "Not loaded on the model server, so chat can't answer right now."}
+            <Row name="Models" note={!s ? "The models chat and the API can use." : s.now.model ? `Ready: ${s.models.join(", ")}. The model server responded in ${s.now.ms} ms.` : "No model is loaded on the model server, so chat can't answer right now."}
               state={model} history={history} pick={(p) => p.model} />
           </ul>
         </section>

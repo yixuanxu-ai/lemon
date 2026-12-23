@@ -160,7 +160,7 @@ export default function ChatPage() {
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(chats.slice(0, 60))) }, [chats])
   useEffect(() => { localStorage.setItem("lemon.effort", effort) }, [effort])
   useEffect(() => {
-    fetchModels().then(setModels)
+    fetchModels().then((m) => { setModels(m); setModel((cur) => (m.some((x) => x.id === cur) ? cur : m[0]?.id ?? cur)) })
   }, [])
 
   // Arriving from the landing page's ask box: chat.html?effort=high&q=...

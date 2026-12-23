@@ -7,7 +7,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export function createOpenAI({ OLLAMA, BACKEND_MODEL, MODELS, EFFORT, DATA, readBody }) {
+export function createOpenAI({ OLLAMA, MODELS, EFFORT, DATA, readBody }) {
   const KEYS_FILE = join(DATA, "keys.json");
   const SIGNUPS = (process.env.LEMON_KEY_SIGNUPS || "on") !== "off";
   const PER_MIN = Number(process.env.LEMON_RATE_PER_MIN || 30);
@@ -136,7 +136,7 @@ export function createOpenAI({ OLLAMA, BACKEND_MODEL, MODELS, EFFORT, DATA, read
   }
 
   /** Runs one completion. emit({reasoning}|{content}|{tool_calls}) as it goes; resolves to finish + usage. */
-  async function complete({ effort, system, messages, tools, opts, maxTokens, signal }, emit) {
+  async function complete({ backendModel, effort, system, messages, tools, opts, maxTokens, signal }, emit) {
     const cfg = EFFORT[effort];
     const sys = [cfg.system, system].filter(Boolean).join("\n\n");
     const convo = [{ role: "system", content: sys }, ...messages];
@@ -151,14 +151,14 @@ export function createOpenAI({ OLLAMA, BACKEND_MODEL, MODELS, EFFORT, DATA, read
         calls.push(...add); emit({ tool_calls: add, offset: calls.length - add.length });
       }
     };
-    const first = await backend({ model: BACKEND_MODEL, messages: convo, tools, stream: true, think: cfg.think, keep_alive: "30m",
+    const first = await backend({ model: backendModel, messages: convo, tools, stream: true, think: cfg.think, keep_alive: "30m",
       options: { ...opts, num_predict: cfg.budget + answer } }, signal, take);
     let prompt = first.prompt, completion = first.stopped ? thinkTokens : first.completion, reason = first.reason;
     // thought past its budget (or never answered): answer now from the notes so far
     if (cfg.think && !content.trim() && !calls.length) {
       const last = messages.at(-1);
       const follow = [...convo.slice(0, -1), { ...last, content: `${last.content}\n\n[Your notes so far, for reference: ${thinking.slice(-4000)}]\nGive your final answer now.` }];
-      const second = await backend({ model: BACKEND_MODEL, messages: follow, tools, stream: true, think: false, keep_alive: "30m",
+      const second = await backend({ model: backendModel, messages: follow, tools, stream: true, think: false, keep_alive: "30m",
         options: { ...opts, num_predict: answer } }, signal, (m) => { m.thinking = ""; return take(m); });
       completion += second.completion; reason = second.reason; prompt ||= second.prompt;
     }
@@ -176,20 +176,21 @@ export function createOpenAI({ OLLAMA, BACKEND_MODEL, MODELS, EFFORT, DATA, read
     const k = await keyFrom(req);
     if (!k) return fail(res, 401, "Missing or invalid API key. Create one in the Lemon dev console.", "authentication_error", null, "invalid_api_key");
     if (req.method === "GET" && (p === "/v1/models" || p === "/v1/models/")) {
-      return json(res, 200, { object: "list", data: MODELS.map((m) => ({ id: m.id, object: "model", created: CREATED, owned_by: "lemon" })) });
+      return json(res, 200, { object: "list", data: MODELS.list().map((m) => ({ id: m.id, object: "model", created: CREATED, owned_by: m.owner })) });
     }
     const one = p.match(/^\/v1\/models\/([^/]+)$/);
     if (req.method === "GET" && one) {
-      const m = MODELS.find((x) => x.id === one[1]);
-      return m ? json(res, 200, { id: m.id, object: "model", created: CREATED, owned_by: "lemon" }) : fail(res, 404, `The model "${one[1]}" does not exist.`, "invalid_request_error", "model", "model_not_found");
+      const m = MODELS.find(one[1]);
+      return m ? json(res, 200, { id: m.id, object: "model", created: CREATED, owned_by: m.owner }) : fail(res, 404, `The model "${one[1]}" does not exist.`, "invalid_request_error", "model", "model_not_found");
     }
     if (!(req.method === "POST" && p === "/v1/chat/completions")) return fail(res, 404, `Unknown endpoint ${req.method} ${p}.`);
     if (limited("key:" + k.id, PER_MIN, 60_000)) return fail(res, 429, `Rate limit: ${PER_MIN} requests a minute per key.`, "rate_limit_error", null, "rate_limit_exceeded");
 
     let body;
     try { body = await readBody(req, 4 << 20); } catch { return fail(res, 400, "The request body must be JSON (4 MB at most)."); }
-    const model = MODELS.find((m) => m.id === body.model);
-    if (!model) return fail(res, 404, `The model "${body.model}" does not exist. Try "lemon-1".`, "invalid_request_error", "model", "model_not_found");
+    const model = MODELS.find(body.model);
+    const avail = MODELS.list().map((m) => `"${m.id}"`).join(" or ");
+    if (!model) return fail(res, 404, `The model "${body.model}" does not exist${avail ? `. Try ${avail}` : " or isn't available right now"}.`, "invalid_request_error", "model", "model_not_found");
     const effort = body.reasoning_effort == null ? "medium" : body.reasoning_effort === "minimal" ? "low" : body.reasoning_effort;
     if (!EFFORT[effort]) return fail(res, 400, "`reasoning_effort` must be low, medium or high.", "invalid_request_error", "reasoning_effort");
     if ((body.n ?? 1) !== 1) return fail(res, 400, "Only n = 1 is supported.", "invalid_request_error", "n");
@@ -205,7 +206,7 @@ export function createOpenAI({ OLLAMA, BACKEND_MODEL, MODELS, EFFORT, DATA, read
     const id = "chatcmpl-" + randomBytes(12).toString("base64url"), created = Math.floor(Date.now() / 1000);
     const ctrl = new AbortController();
     res.on("close", () => ctrl.abort());
-    const job = { effort, system: conv.system, messages: conv.messages, tools, opts, maxTokens, signal: ctrl.signal };
+    const job = { backendModel: model.backend, effort, system: conv.system, messages: conv.messages, tools, opts, maxTokens, signal: ctrl.signal };
     const count = (u) => {
       k.requests++; k.tokens += u.total_tokens; k.lastUsed = Math.floor(Date.now() / 1000);
       const day = new Date().toISOString().slice(0, 10), days = (k.days ||= {}), d = (days[day] ||= { r: 0, p: 0, c: 0 });
