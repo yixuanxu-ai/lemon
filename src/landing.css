@@ -1,20 +1,10 @@
-/* Landing page: frame rules, marquee, and the slice hero. */
+/* Landing page: the ruled frame and the effort control. */
 
 /* the page sits inside a ruled frame, like a printed label */
 .frame { max-width: 1280px; margin: 0 auto; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
 
-.marquee { overflow: hidden; white-space: nowrap; }
-.marquee > div { display: inline-flex; gap: 40px; padding-right: 40px; animation: marquee 38s linear infinite; }
-@keyframes marquee { to { transform: translateX(-50%) } }
-
-.slice-stage .sprite { transition: filter .2s; filter: drop-shadow(8px 8px 0 rgba(21, 19, 14, .12)); }
-
-/* little float for sprite accents */
-.float { animation: float 3.2s steps(4) infinite; }
-@keyframes float { 50% { transform: translateY(-6px) } }
-
 /* effort segmented control */
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); box-shadow: inset 0 0 0 1px var(--ink); }
-.seg button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; font-size: 14px; }
+.seg button { height: 38px; font-size: 14px; }
 .seg button + button { box-shadow: inset 1px 0 0 0 var(--ink); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
