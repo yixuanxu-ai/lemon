@@ -11,6 +11,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { DEFAULT_MODELS, fetchModels, fetchTitle, streamChat, type Effort, type Model, type Msg } from "@/lib/api"
+import { copyText } from "@/lib/clipboard"
 import { cn } from "@/lib/utils"
 
 type Chat = { id: string; title: string; messages: Msg[]; at?: number }
@@ -137,7 +138,7 @@ function Message({ m, last, busy, fresh, onRetry }: { m: Msg; last: boolean; bus
       {!pending && !(last && busy) && (
         <div className={cn("mt-1 -ml-2 flex gap-0.5 opacity-0 transition-opacity group-hover/msg:opacity-100 focus-within:opacity-100", last && "opacity-100")}>
           {m.content && (
-            <IconAction label={copied ? "Copied" : "Copy"} onClick={() => navigator.clipboard.writeText(m.content).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1400) })}>
+            <IconAction label={copied ? "Copied" : "Copy"} onClick={() => copyText(m.content).then((ok) => { if (ok) { setCopied(true); setTimeout(() => setCopied(false), 1400) } })}>
               {copied ? <Check key="y" className="icon-swap size-4" /> : <Copy key="n" className="icon-swap size-4" />}
             </IconAction>
           )}
@@ -328,7 +329,7 @@ export default function ChatPage() {
                 <div className="mx-auto grid max-w-[740px] gap-8 px-4 pt-4 pb-10"
                      onClick={(e) => {
                        const b = (e.target as HTMLElement).closest(".copy") as HTMLButtonElement | null
-                       if (b) navigator.clipboard.writeText(b.nextElementSibling?.textContent ?? "").then(() => { b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1400) })
+                       if (b) copyText(b.nextElementSibling?.textContent ?? "").then((ok) => { b.textContent = ok ? "Copied" : "Couldn't copy"; setTimeout(() => (b.textContent = "Copy"), 1400) })
                      }}>
                   {current.messages.map((m, i) => (
                     <Message key={i} m={m} last={i === current.messages.length - 1} busy={!!busy} fresh={!!busy && i === current.messages.length - 2} onRetry={retry} />

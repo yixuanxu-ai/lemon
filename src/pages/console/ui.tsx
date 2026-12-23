@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Check, Copy } from "lucide-react"
 
+import { copyText } from "@/lib/clipboard"
 import { cn } from "@/lib/utils"
 
 /* Small pieces shared by the console's sections. */
@@ -12,7 +13,7 @@ export function CopyButton({ text, label = "Copy", className }: { text: string; 
   const [done, setDone] = useState(false)
   return (
     <button type="button" className={cn("icon-btn inline-flex items-center gap-1.5 text-[13px] text-dim hover:text-ink", className)}
-      onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1400) }}>
+      onClick={(e) => { e.stopPropagation(); copyText(text).then((ok) => { if (ok) { setDone(true); setTimeout(() => setDone(false), 1400) } }) }}>
       <span key={String(done)} className="icon-swap inline-flex">{done ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}</span>
       {label && (done ? "Copied" : label)}
     </button>
