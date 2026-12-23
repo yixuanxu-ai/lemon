@@ -136,10 +136,10 @@ export function createOpenAI({ OLLAMA, MODELS, EFFORT, samplingFor, DATA, readBo
   }
 
   /** Runs one completion. emit({reasoning}|{content}|{tool_calls}) as it goes; resolves to finish + usage. */
-  async function complete({ backendModel, effort, system, messages, tools, opts, maxTokens, signal }, emit) {
+  async function complete({ backendModel, effortPrompt, effort, system, messages, tools, opts, maxTokens, signal }, emit) {
     const cfg = EFFORT[effort];
-    const sys = [cfg.system, system].filter(Boolean).join("\n\n");
-    const convo = [{ role: "system", content: sys }, ...messages];
+    const sys = [effortPrompt ? cfg.system : "", system].filter(Boolean).join("\n\n");
+    const convo = [...(sys ? [{ role: "system", content: sys }] : []), ...messages];
     const answer = maxTokens ?? cfg.answer;
     let thinking = "", content = "", thinkTokens = 0, calls = [];
     const take = (m) => {
@@ -208,7 +208,7 @@ export function createOpenAI({ OLLAMA, MODELS, EFFORT, samplingFor, DATA, readBo
     const id = "chatcmpl-" + randomBytes(12).toString("base64url"), created = Math.floor(Date.now() / 1000);
     const ctrl = new AbortController();
     res.on("close", () => ctrl.abort());
-    const job = { backendModel: model.backend, effort, system: conv.system, messages: conv.messages, tools, opts, maxTokens, signal: ctrl.signal };
+    const job = { backendModel: model.backend, effortPrompt: !!model.effortPrompt, effort, system: conv.system, messages: conv.messages, tools, opts, maxTokens, signal: ctrl.signal };
     const count = (u) => {
       k.requests++; k.tokens += u.total_tokens; k.lastUsed = Math.floor(Date.now() / 1000);
       const day = new Date().toISOString().slice(0, 10), days = (k.days ||= {}), d = (days[day] ||= { r: 0, p: 0, c: 0 });

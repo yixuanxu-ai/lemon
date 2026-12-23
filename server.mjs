@@ -29,8 +29,9 @@ const STARTED = Date.now();
 
 // Every model the server knows. Only those whose Ollama tag is installed are offered (see probe()).
 const ALL_MODELS = [
-  { id: "lemon-1", name: "Lemon 1", blurb: "Our flagship model for chat, code and tools", backend: process.env.LEMON_MODEL || "lemon-1", owner: "lemon" },
+  { id: "lemon-1", name: "Lemon 1", blurb: "Our flagship model for chat, code and tools", backend: process.env.LEMON_MODEL || "lemon-1", owner: "lemon", effortPrompt: true },
   { id: "qwen3-0.6b", name: "Qwen3 0.6B", blurb: "Open-weight model from Qwen", backend: process.env.QWEN_MODEL || "qwen3:0.6b", owner: "qwen",
+    // Qwen isn't trained on our "Reasoning effort: …" system line (it makes it refuse short messages), so it doesn't get one.
     // Qwen's recommended sampling for Qwen3: one set when thinking, another when answering directly.
     sampling: { think: { temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0 }, direct: { temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0 } } },
 ];
@@ -111,7 +112,7 @@ async function chat(req, res) {
   const ctrl = new AbortController();
   res.on("close", () => ctrl.abort());
   const t0 = Date.now();
-  const convo = [{ role: "system", content: cfg.system }, ...messages];
+  const convo = [...(model.effortPrompt ? [{ role: "system", content: cfg.system }] : []), ...messages];
   const opts = samplingFor(model, cfg.think);
   let thinking = "", content = "", thinkTokens = 0, thinkEnd = 0, tokens = 0;
 
