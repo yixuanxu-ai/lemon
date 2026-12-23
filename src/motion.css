@@ -90,8 +90,7 @@ a:hover > .lucide-arrow-left { transform: translateX(-4px); }
 .lemon-sub[data-state="open"] [role="group"] > :nth-child(3) { animation-delay: 120ms; }
 @keyframes item-in { from { opacity: 0; transform: translateY(10px); } }
 @keyframes item-side { from { opacity: 0; transform: translateX(-10px); } }
-:is(.lemon-menu, .lemon-sub) [role^="menuitem"] { transition: box-shadow .25s var(--ease-out), background-color .2s ease, padding-left .25s var(--ease-out); }
-:is(.lemon-menu, .lemon-sub) [role^="menuitem"][data-highlighted] { box-shadow: inset 3px 0 0 var(--lemon-deep); }
+:is(.lemon-menu, .lemon-sub) [role^="menuitem"] { transition: background-color .2s ease; }
 :is(.lemon-menu, .lemon-sub) [data-state="checked"] svg.lucide-check, .lemon-menu svg.lucide-check { animation: check-pop .45s var(--ease-back) both; }
 @keyframes check-pop { from { transform: scale(0) rotate(-45deg); } }
 .picker .lucide-chevron-down { transition: transform .4s var(--ease-back); }
