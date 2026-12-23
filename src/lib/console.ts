@@ -1,7 +1,7 @@
 // Client for the OpenAI-compatible Lemon API, used by the dev console.
 import { useSyncExternalStore } from "react"
 
-export const PUBLIC_BASE = "https://api.lemon.bot.nu/v1"
+export const PUBLIC_BASE = "https://main.tail8c8f14.ts.net:10000/v1"  // Tailscale Funnel to main; switch back to https://api.lemon.bot.nu/v1 once that domain is wired up
 
 /** Where the console sends requests: ?api= wins, then a saved choice, then same-origin on localhost, then the public API. */
 export function defaultBase(): string {
