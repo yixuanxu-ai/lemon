@@ -6,6 +6,7 @@
 //   LEMON_OLLAMA           Ollama base URL serving the model (default http://127.0.0.1:11434)
 //   LEMON_MODEL            Ollama tag behind "Lemon 1" (default lemon-1)
 //   QWEN_MODEL             Ollama tag behind "Qwen3 0.6B" (default qwen3:0.6b)
+//   QWEN_SYSTEM            Qwen's system prompt; set it empty for none (default: a one-line language hint)
 //   LEMON_ALLOWED_ORIGINS  sites allowed to call /api from elsewhere, e.g. https://you.github.io (comma separated)
 //   LEMON_KEY_SIGNUPS      on/off: whether the dev console can create API keys (default on)
 //   LEMON_RATE_PER_MIN     /v1 requests per minute per API key (default 30)
@@ -34,7 +35,8 @@ const ALL_MODELS = [
     // Qwen isn't trained on our "Reasoning effort: …" system line (it makes it refuse short messages), so it doesn't get one.
     // With no system prompt it answers "yo" in Spanish 7 times in 8. Any longer prompt (e.g. "match casual messages…") makes it
     // ask questions instead of doing tasks, so this is the one short line that fixes the language and keeps real Spanish Spanish.
-    systemPrompt: "The user writes in English unless their message is clearly in another language, in which case reply in that language.",
+    // QWEN_SYSTEM="" turns it off (benchmarks evaluate Qwen as published, with no system prompt).
+    systemPrompt: process.env.QWEN_SYSTEM ?? "The user writes in English unless their message is clearly in another language, in which case reply in that language.",
     // Qwen's recommended sampling for Qwen3: one set when thinking, another when answering directly.
     sampling: { think: { temperature: 0.6, top_p: 0.95, top_k: 20, min_p: 0 }, direct: { temperature: 0.7, top_p: 0.8, top_k: 20, min_p: 0 } } },
 ];
