@@ -70,21 +70,22 @@
 a:hover > .lucide-arrow-left { transform: translateX(-4px); }
 
 /* ---------------------------------------------------------------- the model picker */
-.lemon-menu[data-state="open"] { animation: menu-unfold .5s var(--ease-out) both !important; }
+/* fill "backwards" only: a clip or transform left on the menu would trap the effort submenu (it is positioned inside it) */
+.lemon-menu[data-state="open"] { animation: menu-unfold .5s var(--ease-out) backwards !important; }
 .lemon-menu[data-state="closed"] { animation: menu-fold .18s var(--ease-io) both !important; }
 @keyframes menu-unfold { from { clip-path: inset(100% 0 0 0); transform: translateY(10px) scale(.98); } to { clip-path: inset(-30px); transform: none; } }
 @keyframes menu-fold { to { clip-path: inset(100% 0 0 0); transform: translateY(6px); } }
-.lemon-sub[data-state="open"] { animation: menu-out .45s var(--ease-out) both !important; }
+.lemon-sub[data-state="open"] { animation: menu-out .45s var(--ease-out) backwards !important; }
 .lemon-sub[data-state="closed"] { animation: fade-quick .12s ease both !important; }
 @keyframes menu-out { from { clip-path: inset(0 100% 0 0); transform: translateX(-8px); } to { clip-path: inset(-30px); transform: none; } }
 @keyframes fade-quick { to { opacity: 0; } }
-:is(.lemon-menu, .lemon-sub)[data-state="open"] > * { animation: item-in .5s var(--ease-out) both; }
+:is(.lemon-menu, .lemon-sub)[data-state="open"] > :not([data-radix-popper-content-wrapper]) { animation: item-in .5s var(--ease-out) backwards; }
 :is(.lemon-menu, .lemon-sub)[data-state="open"] > :nth-child(1) { animation-delay: 60ms; }
 :is(.lemon-menu, .lemon-sub)[data-state="open"] > :nth-child(2) { animation-delay: 100ms; }
 :is(.lemon-menu, .lemon-sub)[data-state="open"] > :nth-child(3) { animation-delay: 140ms; }
 :is(.lemon-menu, .lemon-sub)[data-state="open"] > :nth-child(4) { animation-delay: 180ms; }
 :is(.lemon-menu, .lemon-sub)[data-state="open"] > :nth-child(n+5) { animation-delay: 220ms; }
-.lemon-sub[data-state="open"] [role="group"] > * { animation: item-side .45s var(--ease-out) both; }
+.lemon-sub[data-state="open"] [role="group"] > * { animation: item-side .45s var(--ease-out) backwards; }
 .lemon-sub[data-state="open"] [role="group"] > :nth-child(2) { animation-delay: 60ms; }
 .lemon-sub[data-state="open"] [role="group"] > :nth-child(3) { animation-delay: 120ms; }
 @keyframes item-in { from { opacity: 0; transform: translateY(10px); } }
